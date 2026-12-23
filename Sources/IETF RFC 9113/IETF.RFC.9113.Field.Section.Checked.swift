@@ -17,7 +17,7 @@ extension IETF.RFC.`9113`.Field.Section {
                 if field.name.utf8.first == UInt8(ascii: ":") {
                     try insert(field, allowing: allowed)
                 } else {
-                    fields.append(try Self.regular(field))
+                    fields.append(try Self.regular(field, inRequest: allowed.contains(.method)))
                 }
             }
             joinCookies()
@@ -48,7 +48,8 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
     }
 
     private static func regular(
-        _ field: IETF.RFC.`9113`.Field
+        _ field: IETF.RFC.`9113`.Field,
+        inRequest: Bool
     ) throws(IETF.RFC.`9113`.Error) -> IETF.RFC.`9110`.Field {
         guard !field.name.utf8.contains(where: { (0x41...0x5A).contains($0) }) else {
             throw .uppercase(name: field.name)
@@ -65,7 +66,7 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
             throw .connection(name: field.name)
 
         case "te":
-            guard field.value.lowercased() == "trailers" else { throw .te(field.value) }
+            guard inRequest, field.value.lowercased() == "trailers" else { throw .te(field.value) }
 
         default:
             break

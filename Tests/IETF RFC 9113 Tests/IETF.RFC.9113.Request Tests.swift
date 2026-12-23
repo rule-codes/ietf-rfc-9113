@@ -96,6 +96,24 @@ struct `IETF.RFC.9113.Request Tests` {
     }
 
     @Test
+    func `a request that names its authority in Host alone has it in its target`() throws {
+        let request = try HTTP2.Request(
+            HTTP2.Field.Section([(":method", "GET"), (":scheme", "https"), (":path", "/a"), ("host", "example.org")])
+        )
+        let message = HTTP.Message.Request<Never>(request)
+        #expect(message.target == .resource(try IETF.RFC.`3986`.URI("https://example.org/a")))
+        #expect(message.headers[.host].map(\.text) == ["example.org"])
+    }
+
+    @Test
+    func `TE stands in a request header section alone`() {
+        let response = HTTP2.Field.Section([(":status", "200"), ("te", "trailers")])
+        #expect(throws: HTTP2.Error.te("trailers")) { try HTTP.Message.Response<Never>(response) }
+        let trailers = HTTP2.Field.Section([("te", "trailers")])
+        #expect(throws: HTTP2.Error.te("trailers")) { try HTTP.Message.Trailers(trailers) }
+    }
+
+    @Test
     func `the asterisk form keeps its authority in Host`() throws {
         let request = try HTTP2.Request(
             HTTP2.Field.Section([

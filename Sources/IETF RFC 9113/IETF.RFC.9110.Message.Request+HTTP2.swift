@@ -22,7 +22,9 @@ extension IETF.RFC.`9110`.Message.Request {
             }
 
         case .resource(_, let scheme, let authority, let path), .extended(_, let scheme, let authority, let path):
-            let named = authority.map { "//" + $0.text } ?? (path.description.hasPrefix("//") ? "//" : "")
+            let named =
+                (authority ?? (scheme.isHTTP ? Self.host(in: headers) : nil)).map { "//" + $0.text }
+                ?? (path.description.hasPrefix("//") ? "//" : "")
             target = .resource(IETF.RFC.`3986`.URI(unchecked: "\(scheme):\(named)\(path)"))
         }
         self.init(
@@ -32,5 +34,14 @@ extension IETF.RFC.`9110`.Message.Request {
             content: content,
             trailers: trailers
         )
+    }
+
+    private static func host(in headers: IETF.RFC.`9110`.Message.Headers) -> IETF.RFC.`3986`.URI.Authority? {
+        guard let value = headers[.host].first else { return nil }
+        do throws(IETF.RFC.`9113`.Error) {
+            return try IETF.RFC.`3986`.URI.Authority(host: value)
+        } catch {
+            return nil
+        }
     }
 }
