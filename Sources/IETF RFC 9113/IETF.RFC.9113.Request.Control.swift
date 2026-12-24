@@ -139,7 +139,7 @@ extension IETF.RFC.`9113`.Request.Control {
         case .resource(let resource):
             guard let named = resource.scheme else { throw .target(message.target) }
             scheme = named
-            let text = resource.path?.description ?? ""
+            let text = resource.path.description
             path =
                 if !text.isEmpty || !named.isHTTP {
                     try IETF.RFC.`9113`.Request.Path(text + (resource.query.map { "?\($0)" } ?? ""))
