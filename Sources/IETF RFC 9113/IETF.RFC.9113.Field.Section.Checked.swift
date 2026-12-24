@@ -88,11 +88,11 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
     private mutating func joinCookies() {
         let cookies = fields.filter { $0.name == .cookie }
         guard cookies.count > 1 else { return }
-        replace(.cookie, with: cookies.map(\.value.text).joined(separator: "; "))
+        replace(.cookie, with: cookies.map { $0.value.text }.joined(separator: "; "))
     }
 
     private mutating func mergeContentLengths() throws(IETF.RFC.`9113`.Error) {
-        let values = fields.filter { $0.name == .contentLength }.map(\.value.text)
+        let values = fields.filter { $0.name == .contentLength }.map { $0.value.text }
         guard !values.isEmpty else { return }
         let lengths = values.flatMap { value in
             value.split(separator: ",", omittingEmptySubsequences: false).map { element in

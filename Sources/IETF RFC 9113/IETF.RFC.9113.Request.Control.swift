@@ -67,7 +67,7 @@ extension IETF.RFC.`9113`.Request.Control {
             scheme.map { IETF.RFC.`9113`.Field(.scheme, $0) },
             authority.map { IETF.RFC.`9113`.Field(.authority, $0.text) },
             path.map { IETF.RFC.`9113`.Field(.path, $0) },
-        ].compactMap(\.self)
+        ].compactMap { $0 }
     }
 }
 
