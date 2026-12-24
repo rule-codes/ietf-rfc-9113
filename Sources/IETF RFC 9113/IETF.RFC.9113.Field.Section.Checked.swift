@@ -92,25 +92,15 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
     }
 
     private mutating func mergeContentLengths() throws(IETF.RFC.`9113`.Error) {
-        let values = fields.filter { $0.name == .contentLength }.map { $0.value.text }
-        guard !values.isEmpty else { return }
-        let lengths = values.flatMap { value in
-            value.split(separator: ",", omittingEmptySubsequences: false).map { element in
-                String(element.drop(while: Self.isBlank).reversed().drop(while: Self.isBlank).reversed())
-            }
+        let values = fields.filter { $0.name == .contentLength }.map(\.value)
+        let length: IETF.RFC.`9110`.Content.Length?
+        do throws(IETF.RFC.`9110`.Content.Length.Error) {
+            length = try IETF.RFC.`9110`.Content.Length(values)
+        } catch {
+            throw .contentLength(values.map(\.text))
         }
-        guard let length = lengths.first,
-            !length.isEmpty,
-            length.utf8.allSatisfy({ (0x30...0x39).contains($0) }),
-            lengths.allSatisfy({ $0 == length })
-        else {
-            throw .contentLength(values)
-        }
-        replace(.contentLength, with: length)
-    }
-
-    private static func isBlank(_ character: Character) -> Bool {
-        character == " " || character == "\t"
+        guard let length else { return }
+        replace(.contentLength, with: IETF.RFC.`9110`.Field.Value(contentLength: length).text)
     }
 
     private mutating func replace(_ name: IETF.RFC.`9110`.Field.Name, with value: String) {

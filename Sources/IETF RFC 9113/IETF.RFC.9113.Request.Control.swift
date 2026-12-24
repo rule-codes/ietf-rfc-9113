@@ -111,7 +111,7 @@ extension IETF.RFC.`9113`.Request.Control {
                 )
             } else {
                 .resource(
-                    method: IETF.RFC.`9110`.Method(rawValue: method.description),
+                    method: IETF.RFC.`9110`.Method(token: method),
                     scheme: scheme,
                     authority: authority,
                     path: path
