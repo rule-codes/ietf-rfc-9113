@@ -49,8 +49,10 @@ extension IETF.RFC.`9113`.Request {
         let authority: IETF.RFC.`3986`.URI.Authority?
         switch message.target {
         case .resource(let resource):
-            authority = resource.host.map { host in
-                IETF.RFC.`3986`.URI.Authority(userinfo: resource.userinfo, host: host, port: resource.port)
+            guard resource.unheldPort == nil else { throw .invalid(.authority, value: resource.value) }
+            authority = resource.host.flatMap { host in
+                host == .registeredName("")
+                    ? nil : IETF.RFC.`3986`.URI.Authority(userinfo: resource.userinfo, host: host, port: resource.port)
             }
 
         case .authority(let named):

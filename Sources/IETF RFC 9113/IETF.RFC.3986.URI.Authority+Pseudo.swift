@@ -10,6 +10,7 @@ extension IETF.RFC.`3986`.URI.Authority {
         } catch {
             throw .invalid(.authority, value: text)
         }
+        guard host != .registeredName(""), unheldPort == nil else { throw .invalid(.authority, value: text) }
     }
 
     init(host value: IETF.RFC.`9110`.Field.Value) throws(IETF.RFC.`9113`.Error) {

@@ -325,3 +325,11 @@ struct `IETF.RFC.9113.Request Tests` {
         #expect(throws: HTTP2.Error.connection(name: "connection")) { try HTTP2.Field.Section(request) }
     }
 }
+
+extension `IETF.RFC.9113.Request Tests` {
+    @Test(arguments: ["", ":443", "example.org:65536"])
+    func `an authority with an empty host or a port that Port cannot hold is refused`(authority: String) {
+        let fields = [(":method", "GET"), (":scheme", "https"), (":authority", authority), (":path", "/")]
+        #expect(fault(fields) == .invalid(.authority, value: authority))
+    }
+}
