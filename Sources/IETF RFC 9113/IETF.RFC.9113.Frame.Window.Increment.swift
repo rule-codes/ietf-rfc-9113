@@ -12,3 +12,10 @@ extension IETF.RFC.`9113`.Frame.Window {
         }
     }
 }
+
+extension IETF.RFC.`9113`.Frame.Window.Increment {
+
+    var size: Int64 {
+        Int64(self.rawValue)
+    }
+}

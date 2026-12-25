@@ -20,4 +20,19 @@ extension IETF.RFC.`9113`.Stream {
 extension IETF.RFC.`9113`.Stream.ID {
 
     public static var connection: Self { Self(discardingReserved: 0) }
+
+    public static var largest: Self { Self(discardingReserved: 0x7FFF_FFFF) }
+
+    static var one: Self { Self(discardingReserved: 1) }
+
+    static var two: Self { Self(discardingReserved: 2) }
+
+    var next: Self? { Self(rawValue: rawValue + 2) }
+}
+
+extension IETF.RFC.`9113`.Stream.ID: Comparable {
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
 }

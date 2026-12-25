@@ -26,3 +26,10 @@ extension IETF.RFC.`9113`.Frame {
         }
     }
 }
+
+extension IETF.RFC.`9113`.Frame.Data {
+
+    public var size: Int {
+        bytes.count + padding.size
+    }
+}

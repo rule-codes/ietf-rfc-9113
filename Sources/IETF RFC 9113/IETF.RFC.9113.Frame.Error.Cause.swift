@@ -1,4 +1,5 @@
 public import IETF_RFC
+public import IETF_RFC_7541
 
 extension IETF.RFC.`9113`.Frame.Error {
 
@@ -21,5 +22,25 @@ extension IETF.RFC.`9113`.Frame.Error {
         case continuation
 
         case block
+
+        case preface
+
+        case role
+
+        case state(IETF.RFC.`9113`.Stream.State)
+
+        case window
+
+        case concurrency
+
+        case push
+
+        case acknowledgement
+
+        case goaway
+
+        case flood(IETF.RFC.`9113`.Connection.Flood)
+
+        case compression(IETF.RFC.`7541`.Error)
     }
 }
