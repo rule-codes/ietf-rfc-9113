@@ -104,12 +104,14 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
     }
 
     private mutating func replace(_ name: IETF.RFC.`9110`.Field.Name, with value: String) {
-        guard let first = fields.firstIndex(where: { $0.name == name }) else { return }
-        fields[first] = IETF.RFC.`9110`.Field(
-            name: fields[first].name,
-            value: IETF.RFC.`9110`.Field.Value(unchecked: value)
-        )
-        let rest = fields.index(after: first)
-        fields.replaceSubrange(rest..., with: fields[rest...].filter { $0.name != name })
+        if let first = fields.firstIndex(where: { $0.name == name }) {
+            fields[first] = IETF.RFC.`9110`.Field(name: fields[first].name, value: IETF.RFC.`9110`.Field.Value(unchecked: value))
+        }
+        var isPast = false
+        fields.removeAll { field in
+            guard field.name == name else { return false }
+            defer { isPast = true }
+            return isPast
+        }
     }
 }

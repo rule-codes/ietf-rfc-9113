@@ -8,15 +8,18 @@ extension IETF.RFC.`9113`.Connection {
     }
 
     mutating func discard(_ size: Int) throws(IETF.RFC.`9113`.Frame.Error) {
-        withheld += size
+        let (owed, isOver) = withheld.addingReportingOverflow(size)
+        guard isOver || owed >= 32_768 else {
+            withheld = owed
+            return
+        }
+        withheld = 0
         guard
-            withheld >= 32_768,
-            let increment = UInt32(exactly: withheld).flatMap(IETF.RFC.`9113`.Frame.Window.Increment.init(rawValue:)),
-            let window = receiving.adding(Int64(withheld))
+            let increment = UInt32(exactly: owed).flatMap(IETF.RFC.`9113`.Frame.Window.Increment.init(rawValue:)),
+            let window = receiving.adding(increment.size)
         else { return }
         try emit(.window(.init(stream: .connection, increment: increment)))
         receiving = window
-        withheld = 0
     }
 
     mutating func receive(_ data: IETF.RFC.`9113`.Frame.Data) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {

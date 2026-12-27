@@ -18,10 +18,10 @@ extension IETF.RFC.`9113`.Frame.Headers {
         )
         self.init(
             stream: header.stream,
-            fragment: payload.bytes(in: stripped.content.lowerBound + fixed..<stripped.content.upperBound),
+            fragment: payload.bytes(from: stripped.content, to: stripped.end),
             end: header.flags.contains(.endStream) ? .ended : .open,
             completion: header.flags.contains(.endHeaders) ? .completed : .continued,
-            priority: prioritized ? IETF.RFC.`9113`.Stream.Priority(payload, at: stripped.content.lowerBound) : nil,
+            priority: prioritized ? IETF.RFC.`9113`.Stream.Priority(payload, at: stripped.start) : nil,
             padding: stripped.padding
         )
     }

@@ -8,12 +8,12 @@ extension IETF.RFC.`9113`.Connection {
         _ cause: IETF.RFC.`9113`.Frame.Error.Cause
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
         try tally.add(.resets, within: limits)
-        try close(id, code)
+        try emit(.reset(.init(stream: id, code: code)))
+        forget(id)
         return .refused(.stream(id, code, cause))
     }
 
-    mutating func close(_ id: IETF.RFC.`9113`.Stream.ID, _ code: IETF.RFC.`9113`.Error.Code) throws(IETF.RFC.`9113`.Frame.Error) {
-        try emit(.reset(.init(stream: id, code: code)))
+    mutating func forget(_ id: IETF.RFC.`9113`.Stream.ID) {
         streams[id] = nil
         resets.insert(id)
     }

@@ -8,11 +8,13 @@ extension IETF.RFC.`9113`.Frame.Goaway {
         _ payload: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`9113`.Frame.Error) {
         guard header.stream == .connection else { throw .connection(.protocol, .identifier) }
-        guard payload.count >= 8 else { throw .connection(.frameSize, .size) }
+        guard let last = payload.word(at: 0), let code = payload.word(at: 4) else {
+            throw .connection(.frameSize, .size)
+        }
         self.init(
-            last: IETF.RFC.`9113`.Stream.ID(discardingReserved: payload.word(at: 0)),
-            code: IETF.RFC.`9113`.Error.Code(rawValue: payload.word(at: 4)),
-            debug: payload.bytes(in: 8..<payload.count)
+            last: IETF.RFC.`9113`.Stream.ID(discardingReserved: last),
+            code: IETF.RFC.`9113`.Error.Code(rawValue: code),
+            debug: payload.bytes(from: 8, to: payload.count)
         )
     }
 }

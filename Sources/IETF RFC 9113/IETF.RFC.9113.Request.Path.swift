@@ -18,12 +18,8 @@ extension IETF.RFC.`9113`.Request.Path {
             throw .invalid(.path, value: text)
         }
         guard !text.isEmpty else {
-            do throws(IETF.RFC.`3986`.URI.Path.Error) {
-                self = .origin(path: try IETF.RFC.`3986`.URI.Path(text), query: nil)
-                return
-            } catch {
-                throw .invalid(.path, value: text)
-            }
+            self = .origin(path: .empty, query: nil)
+            return
         }
         let target: IETF.RFC.`9110`.Target
         do throws(IETF.RFC.`9110`.Target.Error) {

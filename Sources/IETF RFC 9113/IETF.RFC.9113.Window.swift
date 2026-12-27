@@ -15,10 +15,12 @@ extension IETF.RFC.`9113`.Window {
     static var initial: Self { Self(available: 65_535) }
 
     func taking(_ count: Int) -> Self? {
-        Int64(count) <= available || count == 0 ? Self(available: available - Int64(count)) : nil
+        guard count > 0 else { return self }
+        return Int64(count) <= available ? Self(available: available - Int64(count)) : nil
     }
 
     func adding(_ count: Int64) -> Self? {
-        available + count <= Self.largest ? Self(available: available + count) : nil
+        let (sum, isOver) = available.addingReportingOverflow(count)
+        return isOver || sum > Self.largest ? nil : Self(available: sum)
     }
 }

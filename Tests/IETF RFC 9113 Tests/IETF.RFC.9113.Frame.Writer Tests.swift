@@ -76,4 +76,43 @@ struct `IETF.RFC.9113.Frame.Writer Tests` {
         #expect(error?.code == code)
         #expect(output.isEmpty)
     }
+
+    private static let layouts: [(HTTP2.Frame, [UInt8])] = [
+        (.data(.init(stream: one, bytes: text, end: .ended, padding: .init(rawValue: 2))), [0, 0, 6, 0, 0x09, 0, 0, 0, 1, 2, 1, 2, 3, 0, 0]),
+        (
+            .headers(.init(stream: one, fragment: text, end: .ended, priority: priority, padding: .init(rawValue: 1))),
+            [0, 0, 10, 1, 0x2D, 0, 0, 0, 1, 1, 0, 0, 0, 2, 200, 1, 2, 3, 0]
+        ),
+        (.headers(.init(stream: one, fragment: text, completion: .continued)), [0, 0, 3, 1, 0, 0, 0, 0, 1, 1, 2, 3]),
+        (
+            .priority(.init(stream: one, priority: .init(dependency: two, weight: .init(rawValue: 3), exclusivity: .exclusive))),
+            [0, 0, 5, 2, 0, 0, 0, 0, 1, 0x80, 0, 0, 2, 3]
+        ),
+        (.reset(.init(stream: one, code: .cancel)), [0, 0, 4, 3, 0, 0, 0, 0, 1, 0, 0, 0, 8]),
+        (.settings(.values([.init(identifier: .initialWindowSize, value: 0x0102_0304)])), [0, 0, 6, 4, 0, 0, 0, 0, 0, 0, 4, 1, 2, 3, 4]),
+        (.settings(.acknowledgement), [0, 0, 0, 4, 1, 0, 0, 0, 0]),
+        (
+            .promise(.init(stream: one, promised: two, fragment: text, padding: .init(rawValue: 1))),
+            [0, 0, 9, 5, 0x0C, 0, 0, 0, 1, 1, 0, 0, 0, 2, 1, 2, 3, 0]
+        ),
+        (.goaway(.init(last: two, code: .flowControl, debug: text)), [0, 0, 11, 7, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 1, 2, 3]),
+        (.window(.init(stream: one, increment: .init(rawValue: 0x0102_0304)!)), [0, 0, 4, 8, 0, 0, 0, 0, 1, 1, 2, 3, 4]),
+        (.continuation(.init(stream: one, fragment: text)), [0, 0, 3, 9, 4, 0, 0, 0, 1, 1, 2, 3]),
+        (.unknown(.init(kind: .init(rawValue: 0x20), flags: .init(rawValue: 2), stream: one, bytes: text)), [0, 0, 3, 0x20, 2, 0, 0, 0, 1, 1, 2, 3]),
+    ]
+
+    @Test(arguments: layouts)
+    func `each frame has the layout of section 6`(frame: HTTP2.Frame, octets: [UInt8]) throws {
+        var output: [Byte] = []
+        try HTTP2.Frame.Writer().write(frame, into: &output)
+        #expect(output == [Byte](bitPatterns: octets))
+    }
+
+    @Test
+    func `a promise needs a stream`() {
+        var output: [Byte] = []
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .identifier)) {
+            try HTTP2.Frame.Writer().write(.pushed(2, on: .connection), into: &output)
+        }
+    }
 }

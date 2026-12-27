@@ -27,7 +27,9 @@ extension IETF.RFC.`9113`.Stream.ID {
 
     static var two: Self { Self(discardingReserved: 2) }
 
-    var next: Self? { Self(rawValue: rawValue + 2) }
+    var next: Self? {
+        rawValue <= 0x7FFF_FFFD ? Self(discardingReserved: rawValue + 2) : nil
+    }
 }
 
 extension IETF.RFC.`9113`.Stream.ID: Comparable {

@@ -18,7 +18,8 @@ extension IETF.RFC.`9113`.Connection {
 extension IETF.RFC.`9113`.Connection.Tally {
 
     mutating func advance(to elapsed: Duration, period: Duration) {
-        guard elapsed - start >= period else { return }
+        let (passed, isOver) = elapsed.attoseconds.subtractingReportingOverflow(start.attoseconds)
+        guard isOver ? elapsed > start : passed >= period.attoseconds else { return }
         start = elapsed
         counts.removeAll(keepingCapacity: true)
     }

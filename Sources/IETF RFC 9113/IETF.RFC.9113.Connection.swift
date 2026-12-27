@@ -84,7 +84,7 @@ extension IETF.RFC.`9113` {
             if role == .client {
                 output.append(contentsOf: Self.preface)
             }
-            try update(settings.changes(from: Settings()))
+            try update(settings.changes)
         }
     }
 }

@@ -52,4 +52,22 @@ struct `IETF.RFC.9113.Settings Tests` {
         #expect(error?.code == .protocol)
         #expect(settings == HTTP2.Settings())
     }
+
+    @Test
+    func `every setting is applied`() throws {
+        var settings = HTTP2.Settings()
+        settings.push = .disabled
+        try settings.apply([
+            .init(identifier: .enablePush, value: 1),
+            .init(identifier: .maximumConcurrentStreams, value: 3),
+            .init(identifier: .initialWindowSize, value: 0x7FFF_FFFF),
+            .init(identifier: .maximumFrameSize, value: 0x00FF_FFFF),
+            .init(identifier: .maximumHeaderListSize, value: 6),
+        ])
+        #expect(settings.push == .enabled)
+        #expect(settings.maximumConcurrentStreams == 3)
+        #expect(settings.initialWindowSize == 0x7FFF_FFFF)
+        #expect(settings.maximumFrameSize == .largest)
+        #expect(settings.maximumHeaderListSize == 6)
+    }
 }

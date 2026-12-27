@@ -35,32 +35,42 @@ extension IETF.RFC.`9113`.Connection {
             stage = .running
         }
         let block = try assembly.accept(reading)
-        let count = min(reading.count, bytes.count)
-        discarding = reading.count - count
+        let whole = reading.count
+        let count = min(whole, bytes.count)
+        discarding = whole > bytes.count ? whole - bytes.count : 0
         let event: Event? =
             switch reading {
             case .refused(let error, let header): try refused(error, header)
-            case .frame(let frame, _): if let block { try receive(block) } else { try receive(frame) }
+            case .frame(let frame, _): try receive(block?.start ?? frame, block?.fragment)
             }
         return Step(count: count, event: event)
     }
 
     private mutating func preface(_ bytes: borrowing Swift.Span<Byte>) throws(IETF.RFC.`9113`.Frame.Error) -> Step? {
         let preface = Self.preface
-        for index in 0..<min(bytes.count, preface.count) where bytes[index] != preface[index] {
-            throw .connection(.protocol, .preface)
+        for (position, octet) in preface.enumerated() {
+            guard position < bytes.count else { return nil }
+            guard bytes[position] == octet else { throw .connection(.protocol, .preface) }
         }
-        guard bytes.count >= preface.count else { return nil }
         stage = .settings
         return Step(count: preface.count, event: nil)
     }
 
-    private mutating func receive(_ frame: IETF.RFC.`9113`.Frame) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
+    private mutating func receive(
+        _ frame: IETF.RFC.`9113`.Frame,
+        _ block: [Byte]?
+    ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
         switch frame {
         case .data(let data):
             return try receive(data)
 
-        case .headers, .promise, .continuation:
+        case .headers(let headers):
+            return try block.flatMap { block throws(IETF.RFC.`9113`.Frame.Error) in try receive(headers, decode(block)) }
+
+        case .promise(let promise):
+            return try block.flatMap { block throws(IETF.RFC.`9113`.Frame.Error) in try receive(promise, decode(block)) }
+
+        case .continuation:
             return nil
 
         case .priority(let priority):

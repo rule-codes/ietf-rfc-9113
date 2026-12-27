@@ -118,6 +118,7 @@ struct `IETF.RFC.9113.Frame.Reader Tests` {
     @Test(
         arguments: [
             ([0, 0, 4, 2, 0, 0, 0, 0, 1, 0, 0, 0, 3], HTTP2.Error.Code.frameSize),
+            ([0, 0, 6, 2, 0, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0], .frameSize),
             ([0, 0, 4, 8, 0, 0, 0, 0, 1, 0, 0, 0, 0], .protocol),
             ([0, 0, 0, 0, 0x08, 0, 0, 0, 1], .frameSize),
         ] as [([UInt8], HTTP2.Error.Code)]
@@ -154,5 +155,34 @@ struct `IETF.RFC.9113.Frame.Reader Tests` {
     func `a larger maximum lets the same frame wait for its payload`() throws {
         let maximum = try #require(HTTP2.Frame.Size(rawValue: 16_385))
         #expect(try Self.read([0, 0x40, 0x01, 0, 0, 0, 0, 0, 1], maximum: maximum) == nil)
+    }
+
+    @Test
+    func `a promise needs a stream`() {
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .identifier)) {
+            try Self.read([0, 0, 4, 5, 0x04, 0, 0, 0, 0, 0, 0, 0, 2])
+        }
+    }
+
+    @Test
+    func `a promise may go on in a continuation`() throws {
+        let promise = HTTP2.Frame.Promise(stream: Self.one, promised: 2, fragment: [], completion: .continued)
+        #expect(try Self.frame([0, 0, 4, 5, 0, 0, 0, 0, 1, 0, 0, 0, 2]) == .promise(promise))
+    }
+
+    @Test
+    func `padding may fill the whole payload`() throws {
+        let data = HTTP2.Frame.Data(stream: Self.one, bytes: [], padding: .init(rawValue: 2))
+        #expect(try Self.frame([0, 0, 3, 0, 0x08, 0, 0, 0, 1, 2, 0, 0]) == .data(data))
+    }
+
+    @Test
+    func `a length over 24 bits is no frame size`() {
+        #expect(HTTP2.Frame.Size(rawValue: 0x00FF_FFFF) == .largest)
+        #expect(HTTP2.Frame.Size(rawValue: 0x0100_0000) == nil)
+        #expect(HTTP2.Stream.ID(rawValue: 0x7FFF_FFFF) == .largest)
+        #expect(HTTP2.Stream.ID(rawValue: 0x8000_0000) == nil)
+        #expect(HTTP2.Frame.Window.Increment(rawValue: 0) == nil)
+        #expect(HTTP2.Frame.Window.Increment(rawValue: 0x8000_0000) == nil)
     }
 }

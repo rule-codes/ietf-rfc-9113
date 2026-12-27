@@ -8,11 +8,11 @@ extension IETF.RFC.`9113`.Connection {
 
         private var entries: [IETF.RFC.`9113`.Stream.ID: Entry]
 
-        private(set) var local: UInt32
+        private(set) var local: Int
 
-        private(set) var remote: UInt32
+        private(set) var remote: Int
 
-        private(set) var reserved: UInt32
+        private(set) var reserved: Int
 
         init(role: Role) {
             self.role = role
@@ -36,28 +36,36 @@ extension IETF.RFC.`9113`.Connection.Streams {
         get { entries[id] }
         set {
             if let old = entries[id] {
-                count(old.state, of: id) { $0 -= 1 }
+                discount(old.state, of: id)
             }
             let kept = newValue?.state == .closed ? nil : newValue
             entries[id] = kept
             if let kept {
-                count(kept.state, of: id) { $0 += 1 }
+                count(kept.state, of: id)
             }
         }
     }
 
-    private mutating func count(
-        _ state: IETF.RFC.`9113`.Stream.State,
-        of id: IETF.RFC.`9113`.Stream.ID,
-        _ change: (inout UInt32) -> Void
-    ) {
+    private mutating func count(_ state: IETF.RFC.`9113`.Stream.State, of id: IETF.RFC.`9113`.Stream.ID) {
         if state == .reservedRemote {
-            change(&reserved)
+            reserved += 1
         } else if state.isActive {
             if isLocal(id) {
-                change(&local)
+                local += 1
             } else {
-                change(&remote)
+                remote += 1
+            }
+        }
+    }
+
+    private mutating func discount(_ state: IETF.RFC.`9113`.Stream.State, of id: IETF.RFC.`9113`.Stream.ID) {
+        if state == .reservedRemote {
+            reserved -= 1
+        } else if state.isActive {
+            if isLocal(id) {
+                local -= 1
+            } else {
+                remote -= 1
             }
         }
     }
@@ -78,8 +86,7 @@ extension IETF.RFC.`9113`.Connection.Streams {
     }
 
     mutating func shiftSending(by change: Int64) throws(IETF.RFC.`9113`.Frame.Error) {
-        for id in Array(entries.keys) {
-            guard var entry = entries[id] else { continue }
+        for (id, var entry) in entries {
             guard let window = entry.sending.adding(change) else { throw .connection(.flowControl, .window) }
             entry.sending = window
             entries[id] = entry
@@ -87,8 +94,7 @@ extension IETF.RFC.`9113`.Connection.Streams {
     }
 
     mutating func shiftReceiving(by change: Int64) throws(IETF.RFC.`9113`.Frame.Error) {
-        for id in Array(entries.keys) {
-            guard var entry = entries[id] else { continue }
+        for (id, var entry) in entries {
             guard let window = entry.receiving.adding(change) else { throw .connection(.flowControl, .window) }
             entry.receiving = window
             entries[id] = entry

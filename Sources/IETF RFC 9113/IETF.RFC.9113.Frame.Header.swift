@@ -27,13 +27,16 @@ extension IETF.RFC.`9113`.Frame.Header {
     public static var count: Int { 9 }
 
     public init?(_ bytes: borrowing Swift.Span<Byte>) {
-        guard bytes.count >= Self.count else { return nil }
-        let first = bytes.word(at: 0)
+        guard
+            let first = bytes.word(at: 0),
+            let flags = bytes.octet(at: 4),
+            let stream = bytes.word(at: 5)
+        else { return nil }
         self.init(
             length: IETF.RFC.`9113`.Frame.Size(discardingHigh: first >> 8),
             kind: IETF.RFC.`9113`.Frame.Kind(rawValue: UInt8(truncatingIfNeeded: first)),
-            flags: IETF.RFC.`9113`.Frame.Flag(rawValue: bytes[4].bitPattern),
-            stream: IETF.RFC.`9113`.Stream.ID(discardingReserved: bytes.word(at: 5))
+            flags: IETF.RFC.`9113`.Frame.Flag(rawValue: flags.bitPattern),
+            stream: IETF.RFC.`9113`.Stream.ID(discardingReserved: stream)
         )
     }
 

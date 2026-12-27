@@ -14,17 +14,23 @@ extension IETF.RFC.`9113`.Frame.Settings {
             self = .acknowledgement
             return
         }
-        guard payload.count.isMultiple(of: 6) else { throw .connection(.frameSize, .size) }
         var settings: [IETF.RFC.`9113`.Setting] = []
         settings.reserveCapacity(payload.count / 6)
-        for offset in stride(from: 0, to: payload.count, by: 6) {
-            let identifier = UInt16(payload.extracting(offset..<offset + 2), endianness: .big) ?? 0
-            let setting = IETF.RFC.`9113`.Setting(
-                identifier: IETF.RFC.`9113`.Setting.Identifier(rawValue: identifier),
-                value: payload.word(at: offset + 2)
+        var offset = 0
+        while offset < payload.count {
+            guard let identifier = payload.word(at: offset), let value = payload.word(at: offset + 2) else {
+                throw .connection(.frameSize, .size)
+            }
+            settings.append(
+                IETF.RFC.`9113`.Setting(
+                    identifier: IETF.RFC.`9113`.Setting.Identifier(rawValue: UInt16(truncatingIfNeeded: identifier >> 16)),
+                    value: value
+                )
             )
+            offset += 6
+        }
+        for setting in settings {
             try setting.validate()
-            settings.append(setting)
         }
         self = .values(settings)
     }

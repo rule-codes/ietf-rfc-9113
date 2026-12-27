@@ -8,6 +8,14 @@ extension IETF.RFC.`9113`.Connection {
         if case .ended(let error) = stage { throw .ended(error) }
     }
 
+    mutating func send(_ frame: IETF.RFC.`9113`.Frame) throws(Error) {
+        do throws(IETF.RFC.`9113`.Frame.Error) {
+            try emit(frame)
+        } catch {
+            throw .frame(error)
+        }
+    }
+
     private func next() throws(Error) -> IETF.RFC.`9113`.Stream.ID {
         guard goawayReceived == nil else { throw .closing }
         guard lastLocal != .connection else { return role == .client ? .one : .two }
@@ -46,39 +54,39 @@ extension IETF.RFC.`9113`.Connection {
         priority: IETF.RFC.`9113`.Stream.Priority?
     ) throws(Error) {
         guard let state = entry.state.sending(.headers(end)) else { throw .state(entry.state) }
-        if let maximum = remote.maximumConcurrentStreams, !entry.state.isActive, streams.local >= maximum {
+        if let maximum = remote.maximumConcurrentStreams, !entry.state.isActive, streams.local >= Int(maximum) {
             throw .concurrency
         }
         let block = encoder.encode(fields)
-        let first = block.prefix(remote.maximumFrameSize.count - (priority == nil ? 0 : 5))
+        let first = first(of: block, after: priority == nil ? 0 : 5)
         let rest = block.dropFirst(first.count)
-        do throws(IETF.RFC.`9113`.Frame.Error) {
-            try emit(
-                .headers(
-                    .init(
-                        stream: id,
-                        fragment: Array(first),
-                        end: end,
-                        completion: rest.isEmpty ? .completed : .continued,
-                        priority: priority
-                    )
+        try send(
+            .headers(
+                .init(
+                    stream: id,
+                    fragment: Array(first),
+                    end: end,
+                    completion: rest.isEmpty ? .completed : .continued,
+                    priority: priority
                 )
             )
-            try finish(rest, on: id)
-        } catch {
-            throw .frame(error)
-        }
+        )
+        try finish(rest, on: id)
         var entry = entry
         entry.state = state
         streams[id] = entry
     }
 
-    private mutating func finish(_ block: ArraySlice<Byte>, on id: IETF.RFC.`9113`.Stream.ID) throws(IETF.RFC.`9113`.Frame.Error) {
+    private func first(of block: [Byte], after reserved: UInt8) -> ArraySlice<Byte> {
+        block.prefix(max(remote.maximumFrameSize.count, 16_384) - Int(reserved))
+    }
+
+    private mutating func finish(_ block: ArraySlice<Byte>, on id: IETF.RFC.`9113`.Stream.ID) throws(Error) {
         var rest = block
         while !rest.isEmpty {
             let part = rest.prefix(remote.maximumFrameSize.count)
             rest = rest.dropFirst(part.count)
-            try emit(
+            try send(
                 .continuation(
                     .init(stream: id, fragment: Array(part), completion: rest.isEmpty ? .completed : .continued)
                 )
@@ -97,23 +105,19 @@ extension IETF.RFC.`9113`.Connection {
         guard !streams.isLocal(parent), state == .open || state == .halfClosedRemote else { throw .state(state) }
         let id = try next()
         let block = encoder.encode(fields)
-        let first = block.prefix(remote.maximumFrameSize.count - 4)
+        let first = first(of: block, after: 4)
         let rest = block.dropFirst(first.count)
-        do throws(IETF.RFC.`9113`.Frame.Error) {
-            try emit(
-                .promise(
-                    .init(
-                        stream: parent,
-                        promised: id,
-                        fragment: Array(first),
-                        completion: rest.isEmpty ? .completed : .continued
-                    )
+        try send(
+            .promise(
+                .init(
+                    stream: parent,
+                    promised: id,
+                    fragment: Array(first),
+                    completion: rest.isEmpty ? .completed : .continued
                 )
             )
-            try finish(rest, on: parent)
-        } catch {
-            throw .frame(error)
-        }
+        )
+        try finish(rest, on: parent)
         lastLocal = id
         streams[id] = entry(.reservedLocal)
         return id
@@ -130,27 +134,18 @@ extension IETF.RFC.`9113`.Connection {
         guard entry.state.sending(.data(end)) != nil else { throw .state(entry.state) }
         guard !bytes.isEmpty || end == .ended else { return }
         repeat {
-            let window = Int(clamping: min(sending.available, entry.sending.available))
+            let window = max(0, Int(clamping: min(sending.available, entry.sending.available)))
             let room = min(window, remote.maximumFrameSize.count) - padding.size
-            guard room > 0 || (bytes.isEmpty && (room == 0 || padding == nil)) else { return }
             let part = bytes.prefix(max(room, 0))
             let rest = bytes.dropFirst(part.count)
-            let data = IETF.RFC.`9113`.Frame.Data(
-                stream: id,
-                bytes: Array(part),
-                end: rest.isEmpty ? end : .open,
-                padding: padding
-            )
+            let end = rest.isEmpty ? end : .open
             guard
-                let state = entry.state.sending(.data(data.end)),
-                let connection = sending.taking(data.size),
-                let stream = entry.sending.taking(data.size)
-            else { throw .window }
-            do throws(IETF.RFC.`9113`.Frame.Error) {
-                try emit(.data(data))
-            } catch {
-                throw .frame(error)
-            }
+                !part.isEmpty || bytes.isEmpty,
+                let state = entry.state.sending(.data(end)),
+                let connection = sending.taking(part.count + padding.size),
+                let stream = entry.sending.taking(part.count + padding.size)
+            else { return }
+            try send(.data(.init(stream: id, bytes: Array(part), end: end, padding: padding)))
             bytes = rest
             sending = connection
             entry.sending = stream

@@ -26,7 +26,7 @@ extension IETF.RFC.`9113`.Frame {
                         kind: header.kind,
                         flags: header.flags,
                         stream: header.stream,
-                        bytes: payload.bytes(in: 0..<payload.count)
+                        bytes: payload.bytes(to: payload.count)
                     )
                 )
             }

@@ -10,7 +10,7 @@ extension IETF.RFC.`9113`.Frame.Continuation {
         guard header.stream != .connection else { throw .connection(.protocol, .identifier) }
         self.init(
             stream: header.stream,
-            fragment: payload.bytes(in: 0..<payload.count),
+            fragment: payload.bytes(to: payload.count),
             completion: header.flags.contains(.endHeaders) ? .completed : .continued
         )
     }

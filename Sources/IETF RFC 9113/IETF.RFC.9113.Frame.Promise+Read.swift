@@ -14,12 +14,14 @@ extension IETF.RFC.`9113`.Frame.Promise {
             fixed: 4,
             tooShort: .connection(.frameSize, .size)
         )
-        let promised = IETF.RFC.`9113`.Stream.ID(discardingReserved: payload.word(at: stripped.content.lowerBound))
-        guard promised.isServerInitiated else { throw .connection(.protocol, .promised) }
+        guard
+            let promised = payload.word(at: Int(stripped.start)).map(IETF.RFC.`9113`.Stream.ID.init(discardingReserved:)),
+            promised.isServerInitiated
+        else { throw .connection(.protocol, .promised) }
         self.init(
             stream: header.stream,
             promised: promised,
-            fragment: payload.bytes(in: stripped.content.lowerBound + 4..<stripped.content.upperBound),
+            fragment: payload.bytes(from: stripped.content, to: stripped.end),
             completion: header.flags.contains(.endHeaders) ? .completed : .continued,
             padding: stripped.padding
         )

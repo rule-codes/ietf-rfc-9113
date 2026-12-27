@@ -3,22 +3,16 @@ internal import IETF_RFC_7541
 
 extension IETF.RFC.`9113`.Connection {
 
-    mutating func receive(_ block: IETF.RFC.`9113`.Field.Block) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
-        let fields: [IETF.RFC.`7541`.Field]?
+    mutating func decode(_ block: [Byte]) throws(IETF.RFC.`9113`.Frame.Error) -> [IETF.RFC.`7541`.Field]? {
         do throws(IETF.RFC.`7541`.Error) {
-            fields = try decoder.decode(block.fragment)
+            return try decoder.decode(block)
         } catch {
             guard error.keepsTable else { throw .connection(.compression, .compression(error)) }
-            fields = nil
-        }
-        return switch block.start {
-        case .headers(let headers): try receive(headers, fields)
-        case .promise(let promise): try receive(promise, fields)
-        default: nil
+            return nil
         }
     }
 
-    private mutating func receive(
+    mutating func receive(
         _ headers: IETF.RFC.`9113`.Frame.Headers,
         _ fields: [IETF.RFC.`7541`.Field]?
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
@@ -31,7 +25,7 @@ extension IETF.RFC.`9113`.Connection {
             guard !isPastGoaway(id) else { return nil }
         }
         guard let new = old.receiving(.headers(headers.end)) else { return try reject(id, in: old) }
-        if !old.isActive && streams.remote >= announced.maximumConcurrentStreams ?? limits.streams {
+        if !old.isActive, let maximum = announced.maximumConcurrentStreams, streams.remote >= Int(maximum) {
             return try refuse(id, .refusedStream, .concurrency)
         }
         guard let fields else { return try refuse(id, .enhanceYourCalm, .compression(.listSize)) }
@@ -41,7 +35,7 @@ extension IETF.RFC.`9113`.Connection {
         return .headers(Headers(stream: id, fields: fields, end: headers.end, priority: headers.priority))
     }
 
-    private mutating func receive(
+    mutating func receive(
         _ promise: IETF.RFC.`9113`.Frame.Promise,
         _ fields: [IETF.RFC.`7541`.Field]?
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
@@ -58,7 +52,7 @@ extension IETF.RFC.`9113`.Connection {
         lastRemote = id
         guard !isPastGoaway(id) else { return nil }
         guard parent != .closed, announced.push == .enabled else { return try refuse(id, .cancel, .push) }
-        guard streams.reserved < announced.maximumConcurrentStreams ?? limits.streams else {
+        if let maximum = announced.maximumConcurrentStreams, streams.reserved >= Int(maximum) {
             return try refuse(id, .refusedStream, .concurrency)
         }
         guard let fields else { return try refuse(id, .enhanceYourCalm, .compression(.listSize)) }

@@ -1,0 +1,37 @@
+[
+  {
+    "place": "Sources/IETF RFC 9113/IETF.RFC.9113.Frame.Padding+Serialize.swift serialize unseen",
+    "digest": "fc081b7764fe8a9a-3981a3b3fd94d6c3",
+    "claim": "safe",
+    "reason": "repeatElement(_:count:) needs a count of at least 0. The count is `IETF.RFC.9113.Frame.Padding.count`, which is `Int(self.rawValue)` of a stored UInt8, so it is 0 to 255. A loop that appends each zero needs no reason but wrote a padded frame 70% slower (851 ns against 499 ns).",
+    "writer": 9882
+  },
+  {
+    "place": "Sources/IETF RFC 9113/IETF.RFC.9113.Version.swift IETF.RFC.`9113`.Version.value unrun",
+    "digest": "15d1f1715b356cb5",
+    "claim": "unreachable",
+    "reason": "No input reaches this. `IETF.RFC.9110.Version(major: 2, minor: 0)` stands in the same declaration with two constants, and that initializer refuses only a digit of 10 or more. The compiler asks for the catch because the initializer throws. Job 10758 gives RFC 9110 an initializer that cannot fail, and this stretch goes with it.",
+    "writer": 9882
+  },
+  {
+    "place": "Sources/IETF RFC 9113/IETF.RFC.9113.Version.swift IETF.RFC.`9113`.Version.value unrun",
+    "digest": "9f7485b509110ea7",
+    "claim": "unreachable",
+    "reason": "No input reaches this. `IETF.RFC.9110.Version(major: 2, minor: 0)` stands in the same declaration with two constants, and that initializer refuses only a digit of 10 or more. The compiler asks for the catch because the initializer throws. Job 10758 gives RFC 9110 an initializer that cannot fail, and this stretch goes with it.",
+    "writer": 9882
+  },
+  {
+    "place": "Sources/IETF RFC 9113/IETF.RFC.9113.Connection.Tally.swift IETF.RFC.`9113`.Connection.Tally.advance comparison",
+    "digest": "8def51e8c0d42d38",
+    "claim": "unnoticeable",
+    "reason": "`elapsed > start` is read only when `isOver` says that elapsed minus start does not fit. Two equal moments differ by 0, which fits, so they are never compared here and > and >= give the same answer.",
+    "writer": 9882
+  },
+  {
+    "place": "Sources/IETF RFC 9113/IETF.RFC.9113.Field.Section.Checked.swift IETF.RFC.`9113`.Field.Section.Checked.joinCookies comparison",
+    "digest": "619c12668a1bfcad",
+    "claim": "unnoticeable",
+    "reason": "With one cookie, joining gives the text of that cookie, and `replace` puts it back under the same name in the same place. The guard only saves that work.",
+    "writer": 9882
+  }
+]

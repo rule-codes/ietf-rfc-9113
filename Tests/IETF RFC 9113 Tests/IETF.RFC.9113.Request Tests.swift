@@ -332,4 +332,76 @@ extension `IETF.RFC.9113.Request Tests` {
         let fields = [(":method", "GET"), (":scheme", "https"), (":authority", authority), (":path", "/")]
         #expect(fault(fields) == .invalid(.authority, value: authority))
     }
+
+    @Test
+    func `an authority or a Host that is none is refused`() {
+        #expect(
+            fault([(":method", "GET"), (":scheme", "https"), (":authority", "a b"), (":path", "/")])
+                == .invalid(.authority, value: "a b")
+        )
+        #expect(fault(adding: [("host", "a b")]) == .host("a b"))
+        #expect(
+            fault([(":method", "GET\n"), (":scheme", "https"), (":path", "/")]) == .invalid(.method, value: "GET\n")
+        )
+    }
+
+    @Test
+    func `a request without an authority has a target without one`() throws {
+        func target(_ fields: [(String, String)]) throws -> HTTP.Target {
+            HTTP.Message.Request<Never>(try HTTP2.Request(HTTP2.Field.Section(fields))).target
+        }
+        let other = [(":method", "GET"), (":scheme", "example")]
+        #expect(try target(other + [(":path", "/a")]) == .resource(.init(unchecked: "example:/a")))
+        #expect(try target(other + [(":path", "//a")]) == .resource(.init(unchecked: "example:////a")))
+        #expect(try target(other + [(":path", "/a"), ("host", "example.org")]) == .resource(.init(unchecked: "example:/a")))
+        let https = [(":method", "GET"), (":scheme", "https"), (":path", "/a"), ("host", "a b")]
+        #expect(try target(https) == .resource(.init(unchecked: "https:/a")))
+    }
+
+    @Test
+    func `a Host in an asterisk request stays as it was`() throws {
+        let section = HTTP2.Field.Section([
+            (":method", "OPTIONS"), (":scheme", "https"), (":authority", "example.org"), (":path", "*"),
+            ("host", "EXAMPLE.org"),
+        ])
+        let message = HTTP.Message.Request<Never>(try HTTP2.Request(section))
+        #expect(message.headers[.host].map(\.text) == ["EXAMPLE.org"])
+    }
+
+    @Test
+    func `a target whose method or protocol does not fit is refused`() throws {
+        func fault(_ method: HTTP.Method, _ target: HTTP.Target, _ name: String? = nil) throws -> HTTP2.Error? {
+            let message = HTTP.Message.Request<Never>(method: method, target: target)
+            let name = try name.map { try HTTP.Token($0) }
+            do throws(HTTP2.Error) {
+                _ = try HTTP2.Request(message, scheme: .https, protocol: name)
+                return nil
+            } catch {
+                return error
+            }
+        }
+        let authority = HTTP.Target.authority(try .init("example.org:443"))
+        let relative = HTTP.Target.resource(.init(unchecked: "//example.org/a"))
+        let port = HTTP.Target.resource(.init(unchecked: "https://example.org:65536/a"))
+        #expect(try fault(.get, authority) == .target(authority))
+        #expect(try fault(.connect, authority, "websocket") == .target(authority))
+        #expect(try fault(.connect, authority) == nil)
+        #expect(try fault(.get, relative) == .target(relative))
+        #expect(try fault(.get, port) == .invalid(.authority, value: "https://example.org:65536/a"))
+        #expect(try fault(.get, .asterisk, "websocket") == .misplaced(.protocol))
+    }
+
+    @Test
+    func `a URI without a host gives no authority, and one with userinfo keeps it`() throws {
+        func request(_ target: String) throws -> HTTP2.Request {
+            try HTTP2.Request(
+                HTTP.Message.Request<Never>(method: .get, target: .resource(.init(unchecked: target))),
+                scheme: .https
+            )
+        }
+        #expect(try request("example:///a").control.authority == nil)
+        #expect(try request("example:/a").control.authority == nil)
+        #expect(try request("example://me@example.org/a").control.authority?.userinfo != nil)
+        #expect(try request("https://example.org?q").control.path?.description == "/?q")
+    }
 }

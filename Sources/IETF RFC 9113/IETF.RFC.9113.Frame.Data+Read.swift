@@ -16,7 +16,7 @@ extension IETF.RFC.`9113`.Frame.Data {
         )
         self.init(
             stream: header.stream,
-            bytes: payload.bytes(in: stripped.content),
+            bytes: payload.bytes(from: stripped.content, to: stripped.end),
             end: header.flags.contains(.endStream) ? .ended : .open,
             padding: stripped.padding
         )
