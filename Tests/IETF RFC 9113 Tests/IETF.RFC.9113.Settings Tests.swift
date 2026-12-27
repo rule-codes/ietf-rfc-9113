@@ -16,6 +16,18 @@ struct `IETF.RFC.9113.Settings Tests` {
     }
 
     @Test
+    func `the settings are those of section 6.5.2`() {
+        #expect(HTTP2.Setting.Identifier.allCases.map(\.rawValue) == Array(1...6))
+        #expect(
+            HTTP2.Setting.Identifier.allCases.map(\.name) == [
+                "SETTINGS_HEADER_TABLE_SIZE", "SETTINGS_ENABLE_PUSH", "SETTINGS_MAX_CONCURRENT_STREAMS",
+                "SETTINGS_INITIAL_WINDOW_SIZE", "SETTINGS_MAX_FRAME_SIZE", "SETTINGS_MAX_HEADER_LIST_SIZE",
+            ]
+        )
+        #expect(HTTP2.Setting.Identifier(rawValue: 0x99).name == nil)
+    }
+
+    @Test
     func `values apply in order and an unknown one is ignored`() throws {
         var settings = HTTP2.Settings()
         try settings.apply([
