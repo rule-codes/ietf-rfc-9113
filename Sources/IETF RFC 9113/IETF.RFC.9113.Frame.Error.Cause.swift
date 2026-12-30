@@ -3,7 +3,7 @@ public import IETF_RFC_7541
 
 extension IETF.RFC.`9113`.Frame.Error {
 
-    @frozen public enum Cause: Hashable, Sendable {
+    @frozen public enum Cause: Hashable {
 
         case size
 

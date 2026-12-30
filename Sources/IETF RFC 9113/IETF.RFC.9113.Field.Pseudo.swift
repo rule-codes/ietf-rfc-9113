@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Field {
 
-    @frozen public enum Pseudo: Hashable, Sendable, CaseIterable {
+    @frozen public enum Pseudo: Hashable, CaseIterable {
 
         case method
 

@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame.Window {
 
-    @frozen public struct Increment: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Increment: RawRepresentable, Hashable {
 
         public let rawValue: UInt32
 

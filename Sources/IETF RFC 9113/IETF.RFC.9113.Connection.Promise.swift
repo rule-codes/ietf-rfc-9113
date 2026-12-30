@@ -3,7 +3,7 @@ public import IETF_RFC_7541
 
 extension IETF.RFC.`9113`.Connection {
 
-    @frozen public struct Promise: Hashable, Sendable {
+    @frozen public struct Promise: Hashable {
 
         public let stream: IETF.RFC.`9113`.Stream.ID
 

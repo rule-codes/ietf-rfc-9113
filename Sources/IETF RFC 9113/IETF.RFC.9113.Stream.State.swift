@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream {
 
-    @frozen public enum State: Hashable, Sendable {
+    @frozen public enum State: Hashable {
 
         case idle
 

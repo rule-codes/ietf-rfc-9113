@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream {
 
-    @frozen public struct ID: RawRepresentable, Hashable, Sendable {
+    @frozen public struct ID: RawRepresentable, Hashable {
 
         public let rawValue: UInt32
 

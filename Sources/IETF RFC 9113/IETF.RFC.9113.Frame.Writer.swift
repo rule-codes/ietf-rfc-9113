@@ -3,7 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Writer: Hashable, Sendable {
+    @frozen public struct Writer: Hashable {
 
         public let maximum: Size
 

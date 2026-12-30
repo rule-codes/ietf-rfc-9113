@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113` {
 
-    @frozen public struct Settings: Hashable, Sendable {
+    @frozen public struct Settings: Hashable {
 
         public var headerTableSize: UInt32
 

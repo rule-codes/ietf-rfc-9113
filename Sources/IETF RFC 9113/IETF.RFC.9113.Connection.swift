@@ -130,3 +130,5 @@ extension IETF.RFC.`9113`.Connection {
         )
     }
 }
+
+extension IETF.RFC.`9113`.Connection: Swift.Sendable {}

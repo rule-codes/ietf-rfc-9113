@@ -3,7 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Unknown: Hashable, Sendable {
+    @frozen public struct Unknown: Hashable {
 
         public let kind: Kind
 

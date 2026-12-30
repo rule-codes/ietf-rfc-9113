@@ -5,7 +5,7 @@ internal import Product_Macro
 extension IETF.RFC.`9113`.Frame {
 
     @Memberwise
-    @frozen public struct Headers: Hashable, Sendable {
+    @frozen public struct Headers: Hashable {
 
         public let stream: IETF.RFC.`9113`.Stream.ID
 

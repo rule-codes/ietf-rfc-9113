@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Connection {
 
-    @frozen public enum Event: Hashable, Sendable {
+    @frozen public enum Event: Hashable {
 
         case headers(Headers)
 

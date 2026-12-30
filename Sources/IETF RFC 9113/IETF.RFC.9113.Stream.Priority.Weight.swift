@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream.Priority {
 
-    @frozen public struct Weight: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Weight: RawRepresentable, Hashable {
 
         public let rawValue: UInt8
 

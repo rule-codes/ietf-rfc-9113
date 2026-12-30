@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Ping: Hashable, Sendable {
+    @frozen public struct Ping: Hashable {
 
         public let opaque: Opaque
 

@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113` {
 
-    @frozen public struct Field: Hashable, Sendable {
+    @frozen public struct Field: Hashable {
 
         public let name: String
 

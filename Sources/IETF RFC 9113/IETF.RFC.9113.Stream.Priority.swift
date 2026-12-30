@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream {
 
-    @frozen public struct Priority: Hashable, Sendable {
+    @frozen public struct Priority: Hashable {
 
         public let dependency: ID
 

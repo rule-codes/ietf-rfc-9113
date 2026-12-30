@@ -3,7 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Goaway: Hashable, Sendable {
+    @frozen public struct Goaway: Hashable {
 
         public let last: IETF.RFC.`9113`.Stream.ID
 

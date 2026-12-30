@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Size: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Size: RawRepresentable, Hashable {
 
         public let rawValue: UInt32
 

@@ -3,7 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Field {
 
-    @frozen public struct Block: Hashable, Sendable {
+    @frozen public struct Block: Hashable {
 
         public let start: IETF.RFC.`9113`.Frame
 

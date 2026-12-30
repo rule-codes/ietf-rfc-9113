@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Flag: OptionSet, Hashable, Sendable {
+    @frozen public struct Flag: OptionSet, Hashable {
 
         public let rawValue: UInt8
 

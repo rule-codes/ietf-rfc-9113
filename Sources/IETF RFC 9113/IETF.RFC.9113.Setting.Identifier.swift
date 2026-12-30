@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Setting {
 
-    @frozen public struct Identifier: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Identifier: RawRepresentable, Hashable {
 
         public let rawValue: UInt16
 

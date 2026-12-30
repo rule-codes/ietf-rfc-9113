@@ -3,7 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Continuation: Hashable, Sendable {
+    @frozen public struct Continuation: Hashable {
 
         public let stream: IETF.RFC.`9113`.Stream.ID
 

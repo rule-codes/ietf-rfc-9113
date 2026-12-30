@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public struct Error: Swift::Error, Hashable, Sendable {
+    @frozen public struct Error: Swift::Error, Hashable {
 
         public let scope: Scope
 

@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream {
 
-    @frozen public enum Action: Hashable, Sendable {
+    @frozen public enum Action: Hashable {
 
         case headers(End)
 

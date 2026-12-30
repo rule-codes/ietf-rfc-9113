@@ -2,7 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
-    @frozen public enum Reading: Hashable, Sendable {
+    @frozen public enum Reading: Hashable {
 
         case frame(IETF.RFC.`9113`.Frame, Header)
 
