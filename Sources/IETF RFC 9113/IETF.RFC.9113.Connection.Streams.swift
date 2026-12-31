@@ -70,34 +70,35 @@ extension IETF.RFC.`9113`.Connection.Streams {
         }
     }
 
-    mutating func removeLocal(after last: IETF.RFC.`9113`.Stream.ID) -> [IETF.RFC.`9113`.Stream.ID] {
-        remove(entries.keys.filter { $0 > last && isLocal($0) })
+    func local(after last: IETF.RFC.`9113`.Stream.ID) -> [IETF.RFC.`9113`.Stream.ID] {
+        entries.keys.filter { $0 > last && isLocal($0) }.sorted()
     }
 
-    mutating func removeRemote(after last: IETF.RFC.`9113`.Stream.ID) {
-        _ = remove(entries.keys.filter { $0 > last && !isLocal($0) })
-    }
-
-    private mutating func remove(_ ids: [IETF.RFC.`9113`.Stream.ID]) -> [IETF.RFC.`9113`.Stream.ID] {
-        for id in ids {
-            self[id] = nil
-        }
-        return ids.sorted()
+    func remote(after last: IETF.RFC.`9113`.Stream.ID) -> [IETF.RFC.`9113`.Stream.ID] {
+        entries.keys.filter { $0 > last && !isLocal($0) }.sorted()
     }
 
     mutating func shiftSending(by change: Int64) throws(IETF.RFC.`9113`.Frame.Error) {
-        for (id, var entry) in entries {
-            guard let window = entry.sending.adding(change) else { throw .connection(.flowControl, .window) }
-            entry.sending = window
-            entries[id] = entry
+        guard change != 0 else { return }
+        var index = entries.startIndex
+        while index != entries.endIndex {
+            guard let window = entries.values[index].sending.adding(change) else {
+                throw .connection(.flowControl, .window)
+            }
+            entries.values[index].sending = window
+            entries.formIndex(after: &index)
         }
     }
 
     mutating func shiftReceiving(by change: Int64) throws(IETF.RFC.`9113`.Frame.Error) {
-        for (id, var entry) in entries {
-            guard let window = entry.receiving.adding(change) else { throw .connection(.flowControl, .window) }
-            entry.receiving = window
-            entries[id] = entry
+        guard change != 0 else { return }
+        var index = entries.startIndex
+        while index != entries.endIndex {
+            guard let window = entries.values[index].receiving.adding(change) else {
+                throw .connection(.flowControl, .window)
+            }
+            entries.values[index].receiving = window
+            entries.formIndex(after: &index)
         }
     }
 }

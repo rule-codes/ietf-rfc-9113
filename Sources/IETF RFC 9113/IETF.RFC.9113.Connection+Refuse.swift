@@ -4,18 +4,12 @@ extension IETF.RFC.`9113`.Connection {
 
     mutating func refuse(
         _ id: IETF.RFC.`9113`.Stream.ID,
-        _ code: IETF.RFC.`9113`.Error.Code,
-        _ cause: IETF.RFC.`9113`.Frame.Error.Cause
+        _ error: IETF.RFC.`9113`.Frame.Error
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
         try tally.add(.resets, within: limits)
-        try emit(.reset(.init(stream: id, code: code)))
-        forget(id)
-        return .refused(.stream(id, code, cause))
-    }
-
-    mutating func forget(_ id: IETF.RFC.`9113`.Stream.ID) {
-        streams[id] = nil
-        resets.insert(id)
+        try emit(.reset(.init(stream: id, code: error.code)))
+        state.close(id, .resetLocal(error.code))
+        return .refused(error)
     }
 
     mutating func refused(
@@ -24,30 +18,19 @@ extension IETF.RFC.`9113`.Connection {
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
         let id = header.stream
         if header.kind == .data {
-            try charge(header.length.count)
+            try state.charge(header.length.count)
             try discard(header.length.count)
         }
-        return switch state(of: id) {
-        case .idle: throw .connection(error.code, error.cause)
-        case .closed: try stray(id)
-        default: try refuse(id, error.code, error.cause)
+        switch state[id] {
+        case .idle:
+            throw .connection(error.code, error.cause)
+
+        case .closed:
+            _ = try state.stray(id)
+            return nil
+
+        default:
+            throw .stream(id, error.code, error.cause)
         }
-    }
-
-    func isPastGoaway(_ id: IETF.RFC.`9113`.Stream.ID) -> Bool {
-        !streams.isLocal(id) && id > goawaySent ?? .largest
-    }
-
-    mutating func stray(_ id: IETF.RFC.`9113`.Stream.ID) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
-        guard resets.contains(id) || isPastGoaway(id) else { throw .connection(.streamClosed, .state(.closed)) }
-        return nil
-    }
-
-    mutating func reject(
-        _ id: IETF.RFC.`9113`.Stream.ID,
-        in state: IETF.RFC.`9113`.Stream.State
-    ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
-        guard state == .halfClosedRemote else { throw .connection(.protocol, .state(state)) }
-        return try refuse(id, .streamClosed, .state(state))
     }
 }

@@ -51,7 +51,7 @@ struct `IETF.RFC.9113.Connection+Send Tests` {
     @Test
     func `the last identifier is used and after it a new connection is needed`() throws {
         var client = try Peer.connected().client
-        client.lastLocal = 0x7FFF_FFFD
+        client.state.lastLocal = 0x7FFF_FFFD
         #expect(try client.open(.get) == .largest)
         #expect(throws: HTTP2.Connection.Error.exhausted) { try client.open(.get) }
     }

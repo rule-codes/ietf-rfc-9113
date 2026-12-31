@@ -7,14 +7,14 @@ extension IETF.RFC.`9113`.Connection {
         _ bytes: borrowing Swift.Span<Byte>,
         at elapsed: Duration
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Step? {
-        if case .ended(let error) = stage { throw error }
+        if let ended { throw ended }
         tally.advance(to: elapsed, period: limits.period)
         do throws(IETF.RFC.`9113`.Frame.Error) {
             return try step(bytes)
         } catch {
-            stage = .ended(error)
-            let last = min(goawaySent ?? .largest, lastRemote)
-            goawaySent = last
+            ended = error
+            let last = min(state.goawaySent ?? .largest, state.lastRemote)
+            state.goawaySent = last
             try emit(.goaway(.init(last: last, code: error.code)))
             throw error
         }
@@ -27,23 +27,27 @@ extension IETF.RFC.`9113`.Connection {
             discarding -= count
             return Step(count: count, event: nil)
         }
-        if case .preface = stage { return try preface(bytes) }
+        if state.arriving == .preface { return try preface(bytes) }
         let reader = IETF.RFC.`9113`.Frame.Reader(maximum: local.maximumFrameSize)
         guard let reading = try reader.read(bytes) else { return nil }
-        if case .settings = stage {
+        if state.arriving == .settings {
             guard case .frame(.settings(.values), _) = reading else { throw .connection(.protocol, .preface) }
-            stage = .running
         }
         let block = try assembly.accept(reading)
         let whole = reading.count
         let count = min(whole, bytes.count)
         discarding = whole > bytes.count ? whole - bytes.count : 0
-        let event: Event? =
-            switch reading {
-            case .refused(let error, let header): try refused(error, header)
-            case .frame(let frame, _): try receive(block?.start ?? frame, block?.fragment)
-            }
-        return Step(count: count, event: event)
+        do throws(IETF.RFC.`9113`.Frame.Error) {
+            let event: Event? =
+                switch reading {
+                case .refused(let error, let header): try refused(error, header)
+                case .frame(let frame, _): try receive(block?.start ?? frame, block?.fragment)
+                }
+            return Step(count: count, event: event)
+        } catch {
+            guard case .stream(let id) = error.scope else { throw error }
+            return Step(count: count, event: try refuse(id, error))
+        }
     }
 
     private mutating func preface(_ bytes: borrowing Swift.Span<Byte>) throws(IETF.RFC.`9113`.Frame.Error) -> Step? {
@@ -52,7 +56,7 @@ extension IETF.RFC.`9113`.Connection {
             guard position < bytes.count else { return nil }
             guard bytes[position] == octet else { throw .connection(.protocol, .preface) }
         }
-        stage = .settings
+        _ = try state.receive(.preface)
         return Step(count: preface.count, event: nil)
     }
 
@@ -93,12 +97,14 @@ extension IETF.RFC.`9113`.Connection {
             return nil
 
         case .goaway(let goaway):
-            guard goaway.last <= goawayReceived ?? .largest else { throw .connection(.protocol, .goaway) }
-            goawayReceived = goaway.last
-            return .goaway(goaway, unprocessed: streams.removeLocal(after: goaway.last))
+            guard case .goaway(let closed) = try state.receive(.goaway(last: goaway.last)) else { return nil }
+            return .goaway(goaway, unprocessed: closed)
 
         case .window(let window):
-            return try receive(window)
+            guard case .window(let id, _) = try state.receive(.window(window.stream, window.increment)) else {
+                return nil
+            }
+            return .window(id)
 
         case .unknown(let unknown):
             try tally.add(.empties, within: limits)

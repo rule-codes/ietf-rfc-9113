@@ -5,7 +5,7 @@ public import IETF_RFC_7541
 extension IETF.RFC.`9113`.Connection {
 
     func check() throws(Error) {
-        if case .ended(let error) = stage { throw .ended(error) }
+        if let ended { throw .ended(ended) }
     }
 
     mutating func send(_ frame: IETF.RFC.`9113`.Frame) throws(Error) {
@@ -16,11 +16,12 @@ extension IETF.RFC.`9113`.Connection {
         }
     }
 
-    private func next() throws(Error) -> IETF.RFC.`9113`.Stream.ID {
-        guard goawayReceived == nil else { throw .closing }
-        guard lastLocal != .connection else { return role == .client ? .one : .two }
-        guard let id = lastLocal.next else { throw .exhausted }
-        return id
+    mutating func told(_ signal: Signal) throws(Error) -> Change {
+        do throws(IETF.RFC.`9113`.Frame.Error) {
+            return try state.send(signal)
+        } catch {
+            throw Error(error)
+        }
     }
 
     public mutating func open(
@@ -30,9 +31,9 @@ extension IETF.RFC.`9113`.Connection {
     ) throws(Error) -> IETF.RFC.`9113`.Stream.ID {
         try check()
         guard role == .client else { throw .role }
-        let id = try next()
-        try headers(fields, on: id, from: entry(.idle), end: end, priority: priority)
-        lastLocal = id
+        guard state.goawayReceived == nil else { throw .closing }
+        guard let id = state.next else { throw .exhausted }
+        try headers(fields, on: id, end: end, priority: priority)
         return id
     }
 
@@ -42,21 +43,17 @@ extension IETF.RFC.`9113`.Connection {
         end: IETF.RFC.`9113`.Stream.End = .open
     ) throws(Error) {
         try check()
-        guard let entry = streams[id] else { throw .state(state(of: id)) }
-        try headers(fields, on: id, from: entry, end: end, priority: nil)
+        guard state.streams[id] != nil else { throw .state(state[id]) }
+        try headers(fields, on: id, end: end, priority: nil)
     }
 
     private mutating func headers(
         _ fields: [IETF.RFC.`7541`.Field],
         on id: IETF.RFC.`9113`.Stream.ID,
-        from entry: Entry,
         end: IETF.RFC.`9113`.Stream.End,
         priority: IETF.RFC.`9113`.Stream.Priority?
     ) throws(Error) {
-        guard let state = entry.state.sending(.headers(end)) else { throw .state(entry.state) }
-        if let maximum = remote.maximumConcurrentStreams, !entry.state.isActive, streams.local >= Int(maximum) {
-            throw .concurrency
-        }
+        _ = try told(.headers(id, end: end))
         let block = encoder.encode(fields)
         let first = first(of: block, after: priority == nil ? 0 : 5)
         let rest = block.dropFirst(first.count)
@@ -72,9 +69,6 @@ extension IETF.RFC.`9113`.Connection {
             )
         )
         try finish(rest, on: id)
-        var entry = entry
-        entry.state = state
-        streams[id] = entry
     }
 
     private func first(of block: [Byte], after reserved: UInt8) -> ArraySlice<Byte> {
@@ -100,10 +94,8 @@ extension IETF.RFC.`9113`.Connection {
     ) throws(Error) -> IETF.RFC.`9113`.Stream.ID {
         try check()
         guard role == .server else { throw .role }
-        guard remote.push == .enabled else { throw .push }
-        let state = state(of: parent)
-        guard !streams.isLocal(parent), state == .open || state == .halfClosedRemote else { throw .state(state) }
-        let id = try next()
+        guard let id = state.next else { throw .exhausted }
+        if case .dropped = try told(.promise(id, on: parent)) { throw .state(.closed) }
         let block = encoder.encode(fields)
         let first = first(of: block, after: 4)
         let rest = block.dropFirst(first.count)
@@ -118,8 +110,6 @@ extension IETF.RFC.`9113`.Connection {
             )
         )
         try finish(rest, on: parent)
-        lastLocal = id
-        streams[id] = entry(.reservedLocal)
         return id
     }
 
@@ -130,27 +120,21 @@ extension IETF.RFC.`9113`.Connection {
         padding: IETF.RFC.`9113`.Frame.Padding? = nil
     ) throws(Error) {
         try check()
-        guard var entry = streams[id] else { throw .state(state(of: id)) }
+        guard let entry = state.streams[id] else { throw .state(state[id]) }
         guard entry.state.sending(.data(end)) != nil else { throw .state(entry.state) }
         guard !bytes.isEmpty || end == .ended else { return }
-        repeat {
-            let window = max(0, Int(clamping: min(sending.available, entry.sending.available)))
+        while let stream = state.sendingWindow(of: id) {
+            let window = max(0, Int(clamping: min(state.sending.available, stream.available)))
             let room = min(window, remote.maximumFrameSize.count) - padding.size
             let part = bytes.prefix(max(room, 0))
             let rest = bytes.dropFirst(part.count)
             let end = rest.isEmpty ? end : .open
-            guard
-                !part.isEmpty || bytes.isEmpty,
-                let state = entry.state.sending(.data(end)),
-                let connection = sending.taking(part.count + padding.size),
-                let stream = entry.sending.taking(part.count + padding.size)
-            else { return }
+            let size = part.count + padding.size
+            guard !part.isEmpty || bytes.isEmpty, size == 0 || size <= window else { return }
+            _ = try told(.data(id, size: size, end: end))
             try send(.data(.init(stream: id, bytes: Array(part), end: end, padding: padding)))
             bytes = rest
-            sending = connection
-            entry.sending = stream
-            entry.state = state
-            streams[id] = entry
-        } while !bytes.isEmpty
+            guard !bytes.isEmpty else { return }
+        }
     }
 }

@@ -19,7 +19,7 @@ extension IETF.RFC.`9113`.Setting {
 
     public func validate() throws(IETF.RFC.`9113`.Frame.Error) {
         switch identifier {
-        case .enablePush where value > 1:
+        case .enablePush where value > 1, .enableConnectProtocol where value > 1:
             throw .connection(.protocol, .setting(self))
 
         case .initialWindowSize where value > 0x7FFF_FFFF:

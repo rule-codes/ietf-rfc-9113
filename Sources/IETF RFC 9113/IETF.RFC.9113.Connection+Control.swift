@@ -5,9 +5,9 @@ extension IETF.RFC.`9113`.Connection {
 
     public mutating func reset(_ id: IETF.RFC.`9113`.Stream.ID, _ code: IETF.RFC.`9113`.Error.Code) throws(Error) {
         try check()
-        guard streams[id] != nil else { throw .state(state(of: id)) }
+        guard state.streams[id] != nil else { throw .state(state[id]) }
+        _ = try told(.reset(id, code))
         try send(.reset(.init(stream: id, code: code)))
-        forget(id)
     }
 
     public mutating func credit(
@@ -15,22 +15,14 @@ extension IETF.RFC.`9113`.Connection {
         on id: IETF.RFC.`9113`.Stream.ID
     ) throws(Error) {
         try check()
-        guard let old = receivingWindow(of: id) else {
-            guard state(of: id) == .closed else { throw .state(.idle) }
-            return
+        if id != .connection {
+            switch state[id] {
+            case .closed, .halfClosedRemote: return
+            default: break
+            }
         }
-        if let state = streams[id]?.state {
-            guard state != .halfClosedRemote else { return }
-            guard state.sending(.window) != nil else { throw .state(state) }
-        }
-        guard let window = old.adding(increment.size) else { throw .window }
+        _ = try told(.window(id, increment))
         try send(.window(.init(stream: id, increment: increment)))
-        if var entry = streams[id] {
-            entry.receiving = window
-            streams[id] = entry
-        } else {
-            receiving = window
-        }
     }
 
     public mutating func ping(_ opaque: IETF.RFC.`9113`.Frame.Ping.Opaque) throws(Error) {
@@ -44,9 +36,8 @@ extension IETF.RFC.`9113`.Connection {
         debug: [Byte] = []
     ) throws(Error) {
         try check()
-        let last = min(last ?? lastRemote, goawaySent ?? .largest)
+        let last = min(last ?? state.lastRemote, state.goawaySent ?? .largest)
         try send(.goaway(.init(last: last, code: code, debug: debug)))
-        goawaySent = last
-        streams.removeRemote(after: last)
+        _ = try told(.goaway(last: last))
     }
 }

@@ -16,6 +16,8 @@ extension IETF.RFC.`9113` {
 
         public var maximumHeaderListSize: UInt32?
 
+        public var extendedConnect: ExtendedConnect
+
         public init() {
             self.headerTableSize = 4_096
             self.push = .enabled
@@ -23,6 +25,7 @@ extension IETF.RFC.`9113` {
             self.initialWindowSize = 65_535
             self.maximumFrameSize = .initial
             self.maximumHeaderListSize = nil
+            self.extendedConnect = .disabled
         }
     }
 }
@@ -40,6 +43,13 @@ extension IETF.RFC.`9113`.Settings {
             case .initialWindowSize: applied.initialWindowSize = setting.value
             case .maximumFrameSize: applied.maximumFrameSize = IETF.RFC.`9113`.Frame.Size(discardingHigh: setting.value)
             case .maximumHeaderListSize: applied.maximumHeaderListSize = setting.value
+
+            case .enableConnectProtocol:
+                guard setting.value == 1 || applied.extendedConnect == .disabled else {
+                    throw .connection(.protocol, .setting(setting))
+                }
+                applied.extendedConnect = setting.value == 0 ? .disabled : .enabled
+
             default: break
             }
         }

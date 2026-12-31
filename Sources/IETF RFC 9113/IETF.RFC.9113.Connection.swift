@@ -12,39 +12,17 @@ extension IETF.RFC.`9113` {
 
         public let limits: Limits
 
-        public internal(set) var local: Settings
-
-        public internal(set) var remote: Settings
-
         public internal(set) var output: [Byte]
 
-        var stage: Stage
+        var state: State
 
-        var announced: Settings
-
-        var pending: [[Setting]]
-
-        var streams: Streams
-
-        var resets: Resets
+        var ended: Frame.Error?
 
         var tally: Tally
-
-        var sending: Window
-
-        var receiving: Window
 
         var withheld: Int
 
         var discarding: Int
-
-        var lastLocal: Stream.ID
-
-        var lastRemote: Stream.ID
-
-        var goawaySent: Stream.ID?
-
-        var goawayReceived: Stream.ID?
 
         var assembly: Field.Block.Assembly
 
@@ -55,23 +33,13 @@ extension IETF.RFC.`9113` {
         public init(role: Role, settings: Settings = Settings(), limits: Limits = Limits()) throws(Error) {
             self.role = role
             self.limits = limits
-            self.local = Settings()
-            self.remote = Settings()
             self.output = []
-            self.stage = role == .server ? .preface : .settings
-            self.announced = Settings()
-            self.pending = []
-            self.streams = Streams(role: role)
-            self.resets = Resets(maximum: limits.remembered)
+            self.state = State(role: role, remembered: limits.remembered)
+            self.state.isForgiving = true
+            self.ended = nil
             self.tally = Tally()
-            self.sending = .initial
-            self.receiving = .initial
             self.withheld = 0
             self.discarding = 0
-            self.lastLocal = .connection
-            self.lastRemote = .connection
-            self.goawaySent = nil
-            self.goawayReceived = nil
             self.assembly = Field.Block.Assembly(maximum: limits.block, continuations: limits.continuations)
             self.decoder = IETF.RFC.`7541`.Decoder(
                 listLimit: Index<Byte>.Count(Cardinal(UInt(settings.maximumHeaderListSize ?? limits.fields)))
@@ -82,9 +50,10 @@ extension IETF.RFC.`9113` {
             var settings = settings
             settings.maximumConcurrentStreams = settings.maximumConcurrentStreams ?? limits.streams
             if role == .client {
+                _ = try told(.preface)
                 output.append(contentsOf: Self.preface)
             }
-            try update(settings.changes)
+            try update(settings.changes(since: Settings()))
         }
     }
 }
@@ -97,8 +66,16 @@ extension IETF.RFC.`9113`.Connection {
 
     static var opening: String { "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" }
 
+    public var local: IETF.RFC.`9113`.Settings {
+        state.local
+    }
+
+    public var remote: IETF.RFC.`9113`.Settings {
+        state.remote
+    }
+
     public var isDrained: Bool {
-        streams.isEmpty
+        state.isDrained
     }
 
     public mutating func takeOutput() -> [Byte] {
@@ -108,28 +85,19 @@ extension IETF.RFC.`9113`.Connection {
     }
 
     public func state(of id: IETF.RFC.`9113`.Stream.ID) -> IETF.RFC.`9113`.Stream.State {
-        if let entry = streams[id] { return entry.state }
-        return id > (streams.isLocal(id) ? lastLocal : lastRemote) ? .idle : .closed
+        state[id]
     }
 
     public func sendingWindow(of id: IETF.RFC.`9113`.Stream.ID) -> IETF.RFC.`9113`.Window? {
-        id == .connection ? sending : streams[id]?.sending
+        state.sendingWindow(of: id)
     }
 
     public func receivingWindow(of id: IETF.RFC.`9113`.Stream.ID) -> IETF.RFC.`9113`.Window? {
-        id == .connection ? receiving : streams[id]?.receiving
+        state.receivingWindow(of: id)
     }
 
     mutating func emit(_ frame: IETF.RFC.`9113`.Frame) throws(IETF.RFC.`9113`.Frame.Error) {
         try IETF.RFC.`9113`.Frame.Writer(maximum: remote.maximumFrameSize).write(frame, into: &output)
-    }
-
-    func entry(_ state: IETF.RFC.`9113`.Stream.State) -> Entry {
-        Entry(
-            state: state,
-            sending: IETF.RFC.`9113`.Window(available: Int64(remote.initialWindowSize)),
-            receiving: IETF.RFC.`9113`.Window(available: Int64(local.initialWindowSize))
-        )
     }
 }
 

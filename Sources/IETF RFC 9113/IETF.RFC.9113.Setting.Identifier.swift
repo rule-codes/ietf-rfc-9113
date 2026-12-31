@@ -26,6 +26,8 @@ extension IETF.RFC.`9113`.Setting.Identifier: CaseIterable {
 
     public static var maximumHeaderListSize: Self { Self(rawValue: 0x06) }
 
+    public static var enableConnectProtocol: Self { Self(rawValue: 0x08) }
+
     public static var allCases: [Self] {
         [.headerTableSize, .enablePush, .maximumConcurrentStreams, .initialWindowSize, .maximumFrameSize, .maximumHeaderListSize]
     }
@@ -41,6 +43,7 @@ extension IETF.RFC.`9113`.Setting.Identifier {
         case .initialWindowSize: "SETTINGS_INITIAL_WINDOW_SIZE"
         case .maximumFrameSize: "SETTINGS_MAX_FRAME_SIZE"
         case .maximumHeaderListSize: "SETTINGS_MAX_HEADER_LIST_SIZE"
+        case .enableConnectProtocol: "SETTINGS_ENABLE_CONNECT_PROTOCOL"
         default: nil
         }
     }

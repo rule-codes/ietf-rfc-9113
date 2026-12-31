@@ -41,6 +41,8 @@ extension IETF.RFC.`9113`.Frame.Error {
 
         case flood(IETF.RFC.`9113`.Connection.Flood)
 
+        case message(IETF.RFC.`9113`.Message.Error)
+
         case compression(IETF.RFC.`7541`.Error)
     }
 }

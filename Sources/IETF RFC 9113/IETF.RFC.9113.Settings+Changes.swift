@@ -1,15 +1,14 @@
-internal import IETF_RFC
+public import IETF_RFC
 
 extension IETF.RFC.`9113`.Settings {
 
-    var changes: [IETF.RFC.`9113`.Setting] {
-        let old = Self()
+    public func changes(since old: Self) -> [IETF.RFC.`9113`.Setting] {
         var changes: [IETF.RFC.`9113`.Setting] = []
         if headerTableSize != old.headerTableSize {
             changes.append(.init(identifier: .headerTableSize, value: headerTableSize))
         }
-        if push == .disabled {
-            changes.append(.init(identifier: .enablePush, value: 0))
+        if push != old.push {
+            changes.append(.init(identifier: .enablePush, value: push == .enabled ? 1 : 0))
         }
         if let maximumConcurrentStreams, maximumConcurrentStreams != old.maximumConcurrentStreams {
             changes.append(.init(identifier: .maximumConcurrentStreams, value: maximumConcurrentStreams))
@@ -22,6 +21,9 @@ extension IETF.RFC.`9113`.Settings {
         }
         if let maximumHeaderListSize, maximumHeaderListSize != old.maximumHeaderListSize {
             changes.append(.init(identifier: .maximumHeaderListSize, value: maximumHeaderListSize))
+        }
+        if extendedConnect != old.extendedConnect {
+            changes.append(.init(identifier: .enableConnectProtocol, value: extendedConnect == .enabled ? 1 : 0))
         }
         return changes
     }
