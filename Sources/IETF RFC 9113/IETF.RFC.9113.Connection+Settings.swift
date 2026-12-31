@@ -27,8 +27,12 @@ extension IETF.RFC.`9113`.Connection {
         guard !pending.isEmpty else { throw .connection(.protocol, .acknowledgement) }
         let settings = pending.removeFirst()
         let old = local.initialWindowSize
-        for setting in settings where setting.identifier == .headerTableSize {
-            decoder.resize(limit: Index<Byte>.Count(Cardinal(UInt(setting.value))))
+        for setting in settings {
+            switch setting.identifier {
+            case .headerTableSize: decoder.resize(limit: Index<Byte>.Count(Cardinal(UInt(setting.value))))
+            case .maximumHeaderListSize: decoder.resize(listLimit: Index<Byte>.Count(Cardinal(UInt(setting.value))))
+            default: break
+            }
         }
         try local.apply(settings)
         try streams.shiftReceiving(by: Int64(local.initialWindowSize) - Int64(old))

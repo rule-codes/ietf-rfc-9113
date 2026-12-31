@@ -32,6 +32,17 @@ struct `IETF.RFC.9113.Connection+Settings Tests` {
     }
 
     @Test
+    func `a list size announced later bounds the lists taken once the peer acknowledges it`() throws {
+        var peer = try Peer.connected()
+        try peer.server.update([.init(identifier: .maximumHeaderListSize, value: 100)])
+        _ = try peer.toClient()
+        _ = try peer.toServer()
+        let fields = [IETF.RFC.`7541`.Field].get + [IETF.RFC.`7541`.Field].fields(("x-long", "value"))
+        _ = try peer.client.open(fields, end: .ended)
+        #expect(try peer.toServer() == [.refused(.refusing(1, .enhanceYourCalm, .compression(.listSize)))])
+    }
+
+    @Test
     func `a connection without settings of its own announces the limit of streams alone`() throws {
         var limits = HTTP2.Connection.Limits()
         limits.streams = 8
