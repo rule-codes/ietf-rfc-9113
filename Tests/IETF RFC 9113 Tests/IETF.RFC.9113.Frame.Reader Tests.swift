@@ -185,4 +185,17 @@ struct `IETF.RFC.9113.Frame.Reader Tests` {
         #expect(HTTP2.Frame.Window.Increment(rawValue: 0) == nil)
         #expect(HTTP2.Frame.Window.Increment(rawValue: 0x8000_0000) == nil)
     }
+
+    @Test(arguments: Sample.frames)
+    func `the reader of whole frames gives what the cursor gives`(frame: HTTP2.Frame) throws {
+        let octets = try Sample.octets([frame])
+        let reading = try #require(try HTTP2.Frame.Reader().read(octets.span))
+        var intake = Intake()
+        try intake.take(octets)
+        guard case .frame(let whole, _) = reading else {
+            Issue.record("refused")
+            return
+        }
+        #expect(intake.frames == [whole])
+    }
 }
