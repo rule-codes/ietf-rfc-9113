@@ -15,19 +15,19 @@ extension IETF.RFC.`9113`.Frame {
 
 extension IETF.RFC.`9113`.Frame.Writer {
 
-    public func write(
+    public func write<Output: RangeReplaceableCollection<Byte> & MutableCollection>(
         _ frame: IETF.RFC.`9113`.Frame,
-        into output: inout [Byte]
+        into output: inout Output
     ) throws(IETF.RFC.`9113`.Frame.Error) {
         try frame.validate()
-        var payload: [Byte] = []
-        frame.serialize(payload: &payload)
-        guard
-            let length = UInt32(exactly: payload.count).flatMap(IETF.RFC.`9113`.Frame.Size.init(rawValue:)),
-            length <= maximum
-        else { throw .connection(.frameSize, .size) }
-        IETF.RFC.`9113`.Frame.Header(length: length, kind: frame.kind, flags: frame.flags, stream: frame.stream)
+        if let part = frame.part {
+            try write(part, into: &output)
+            return
+        }
+        let position = output.count
+        IETF.RFC.`9113`.Frame.Header(length: .empty, kind: frame.kind, flags: frame.flags, stream: frame.stream)
             .serialize(into: &output)
-        output.append(contentsOf: payload)
+        frame.serialize(payload: &output)
+        try close(Mark(position: position, padding: nil), into: &output)
     }
 }

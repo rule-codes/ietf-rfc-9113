@@ -3,7 +3,8 @@ internal import Byte
 
 extension Swift.RawRepresentable where RawValue: FixedWidthInteger {
 
-    func serialize(into output: inout [Byte]) {
-        output.append(contentsOf: RawValue.bytes(self.rawValue, endianness: .big) as [Byte])
+    func serialize<Output: RangeReplaceableCollection<Byte>>(into output: inout Output) {
+        let value = self.rawValue
+        value.bytes(into: &output, endianness: .big)
     }
 }

@@ -39,11 +39,4 @@ extension IETF.RFC.`9113`.Frame.Header {
             stream: IETF.RFC.`9113`.Stream.ID(discardingReserved: stream)
         )
     }
-
-    func serialize(into output: inout [Byte]) {
-        length.serialize(length: &output)
-        kind.serialize(into: &output)
-        flags.serialize(into: &output)
-        stream.serialize(into: &output)
-    }
 }

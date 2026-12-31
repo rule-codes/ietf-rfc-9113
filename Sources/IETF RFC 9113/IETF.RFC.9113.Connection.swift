@@ -92,8 +92,10 @@ extension IETF.RFC.`9113` {
 extension IETF.RFC.`9113`.Connection {
 
     public static var preface: [Byte] {
-        [Byte](utf8: "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n")
+        [Byte](utf8: opening)
     }
+
+    static var opening: String { "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" }
 
     public var isDrained: Bool {
         streams.isEmpty

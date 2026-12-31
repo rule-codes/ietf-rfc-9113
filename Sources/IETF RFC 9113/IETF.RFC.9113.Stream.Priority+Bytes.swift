@@ -12,7 +12,7 @@ extension IETF.RFC.`9113`.Stream.Priority {
         )
     }
 
-    func serialize(into output: inout [Byte]) {
+    func serialize<Output: RangeReplaceableCollection<Byte>>(into output: inout Output) {
         dependency.serialize(into: &output, exclusivity: exclusivity)
         weight.serialize(into: &output)
     }

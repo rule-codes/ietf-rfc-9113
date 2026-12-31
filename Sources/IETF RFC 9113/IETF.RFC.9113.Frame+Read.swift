@@ -7,28 +7,22 @@ extension IETF.RFC.`9113`.Frame {
         _ header: Header,
         payload: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`9113`.Frame.Error) {
+        if let part = try Part<Swift.Range<Int>>(header, payload: payload) {
+            var content: [Byte] = []
+            content.reserveCapacity(part.payload.count)
+            for position in part.payload {
+                content.append(payload[position])
+            }
+            self.init(part.map { _ in content })
+            return
+        }
         self =
             switch header.kind {
-            case .data: .data(try Data(header, payload))
-            case .headers: .headers(try Headers(header, payload))
             case .priority: .priority(try Priority(header, payload))
             case .reset: .reset(try Reset(header, payload))
             case .settings: .settings(try Settings(header, payload))
-            case .promise: .promise(try Promise(header, payload))
             case .ping: .ping(try Ping(header, payload))
-            case .goaway: .goaway(try Goaway(header, payload))
-            case .window: .window(try Window(header, payload))
-            case .continuation: .continuation(try Continuation(header, payload))
-
-            default:
-                .unknown(
-                    Unknown(
-                        kind: header.kind,
-                        flags: header.flags,
-                        stream: header.stream,
-                        bytes: payload.bytes(to: payload.count)
-                    )
-                )
+            default: .window(try Window(header, payload))
             }
     }
 }

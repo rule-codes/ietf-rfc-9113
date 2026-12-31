@@ -8,8 +8,8 @@ extension IETF.RFC.`9113`.Frame.Size {
         Int(self.rawValue)
     }
 
-    func serialize(length output: inout [Byte]) {
-        let octets: [Byte] = RawValue.bytes(self.rawValue, endianness: .big)
-        output.append(contentsOf: octets.dropFirst())
+    func serialize<Output: RangeReplaceableCollection<Byte>>(length output: inout Output) {
+        output.append(Byte(bitPattern: UInt8(truncatingIfNeeded: self.rawValue >> 16)))
+        UInt16(truncatingIfNeeded: self.rawValue).bytes(into: &output, endianness: .big)
     }
 }

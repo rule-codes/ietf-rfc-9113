@@ -33,37 +33,11 @@ extension IETF.RFC.`9113`.Frame {
     }
 
     public var flags: Flag {
-        var flags: Flag = []
-        switch self {
-        case .data(let data):
-            if data.end == .ended { flags.insert(.endStream) }
-            if data.padding != nil { flags.insert(.padded) }
-
-        case .headers(let headers):
-            if headers.end == .ended { flags.insert(.endStream) }
-            if headers.completion == .completed { flags.insert(.endHeaders) }
-            if headers.padding != nil { flags.insert(.padded) }
-            if headers.priority != nil { flags.insert(.priority) }
-
-        case .promise(let promise):
-            if promise.completion == .completed { flags.insert(.endHeaders) }
-            if promise.padding != nil { flags.insert(.padded) }
-
-        case .continuation(let continuation):
-            if continuation.completion == .completed { flags.insert(.endHeaders) }
-
-        case .settings(.acknowledgement):
-            flags.insert(.acknowledgement)
-
-        case .ping(let ping):
-            if ping.acknowledgement == .acknowledged { flags.insert(.acknowledgement) }
-
-        case .unknown(let unknown):
-            flags = unknown.flags
-
-        case .priority, .reset, .settings, .goaway, .window:
-            break
+        if let part { return part.flags }
+        return switch self {
+        case .settings(.acknowledgement): .acknowledgement
+        case .ping(let ping) where ping.acknowledgement == .acknowledged: .acknowledgement
+        default: []
         }
-        return flags
     }
 }

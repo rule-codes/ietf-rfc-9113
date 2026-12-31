@@ -26,6 +26,8 @@ extension IETF.RFC.`9113`.Frame.Size: Comparable {
 
 extension IETF.RFC.`9113`.Frame.Size {
 
+    static var empty: Self { Self(discardingHigh: 0) }
+
     public static var initial: Self { Self(discardingHigh: 16_384) }
 
     public static var largest: Self { Self(discardingHigh: 0x00FF_FFFF) }

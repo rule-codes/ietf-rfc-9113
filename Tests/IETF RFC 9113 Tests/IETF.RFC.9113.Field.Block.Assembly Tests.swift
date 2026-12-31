@@ -83,4 +83,81 @@ struct `IETF.RFC.9113.Field.Block.Assembly Tests` {
         let error = #expect(throws: HTTP2.Frame.Error.self) { try assembly.accept(empty) }
         #expect(error?.code == .enhanceYourCalm)
     }
+
+    private static func join(
+        _ frames: [HTTP2.Frame],
+        _ assembly: HTTP2.Field.Block.Assembly = HTTP2.Field.Block.Assembly(),
+        into buffer: inout [Byte]
+    ) throws(HTTP2.Frame.Error) -> HTTP2.Frame.Part<Range<Int>>? {
+        var assembly = assembly
+        var cursor = HTTP2.Frame.Reader.Cursor()
+        var pending = try Sample.octets(frames)
+        var block: HTTP2.Frame.Part<Range<Int>>?
+        while let step = try cursor.read(pending.span) {
+            if let event = step.event, let whole = try assembly.accept(event, in: pending.span, into: &buffer) {
+                block = whole
+            }
+            pending.removeFirst(step.count)
+        }
+        return block
+    }
+
+    private static let opening = HTTP2.Frame.headers(
+        .init(
+            stream: Sample.one,
+            fragment: Sample.text,
+            end: .ended,
+            completion: .continued,
+            priority: Sample.priority,
+            padding: .init(rawValue: 3)
+        )
+    )
+
+    private static func rest(_ stream: HTTP2.Stream.ID = Sample.one) -> HTTP2.Frame {
+        .continuation(.init(stream: stream, fragment: Sample.text))
+    }
+
+    @Test
+    func `a block is joined in the buffer of the caller, with the first frame's fields`() throws {
+        var buffer = Sample.text
+        let block = try Self.join([Self.opening, Self.rest()], into: &buffer)
+        #expect(
+            block
+                == .headers(
+                    stream: Sample.one,
+                    fragment: 5..<15,
+                    end: .ended,
+                    completion: .completed,
+                    priority: Sample.priority,
+                    padding: .init(rawValue: 3)
+                )
+        )
+        #expect(buffer == Sample.text + Sample.text + Sample.text)
+    }
+
+    @Test
+    func `the maximum holds in the buffer of the caller`() throws {
+        let maximum = try #require(HTTP2.Frame.Size(rawValue: 9))
+        var buffer: [Byte] = []
+        #expect(throws: HTTP2.Frame.Error.ending(.enhanceYourCalm, .block)) {
+            try Self.join([Self.opening, Self.rest()], .init(maximum: maximum), into: &buffer)
+        }
+        #expect(buffer == Sample.text)
+    }
+
+    @Test
+    func `the count of continuations holds in the buffer of the caller`() {
+        var buffer: [Byte] = []
+        #expect(throws: HTTP2.Frame.Error.ending(.enhanceYourCalm, .block)) {
+            try Self.join([Self.opening, Self.rest()], .init(continuations: 0), into: &buffer)
+        }
+    }
+
+    @Test(arguments: [rest(Sample.two), .data(.init(stream: Sample.one, bytes: [])), .settings(.acknowledgement)])
+    func `another frame inside a block ends the connection`(frame: HTTP2.Frame) {
+        var buffer: [Byte] = []
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .interrupted)) {
+            try Self.join([Self.opening, frame], into: &buffer)
+        }
+    }
 }
