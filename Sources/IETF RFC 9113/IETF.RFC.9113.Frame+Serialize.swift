@@ -1,4 +1,3 @@
-internal import Binary
 internal import Byte
 internal import IETF_RFC
 
@@ -12,19 +11,13 @@ extension IETF.RFC.`9113`.Frame {
         case .reset(let reset):
             reset.code.serialize(into: &payload)
 
-        case .settings(.values(let settings)):
-            for setting in settings {
-                setting.identifier.serialize(into: &payload)
-                setting.value.bytes(into: &payload, endianness: .big)
-            }
-
         case .ping(let ping):
             ping.opaque.serialize(into: &payload)
 
         case .window(let window):
             window.increment.serialize(into: &payload)
 
-        case .settings(.acknowledgement), .data, .headers, .promise, .goaway, .continuation, .unknown:
+        case .settings, .data, .headers, .promise, .goaway, .continuation, .unknown:
             break
         }
     }

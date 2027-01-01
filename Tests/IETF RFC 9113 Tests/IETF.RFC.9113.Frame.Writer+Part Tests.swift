@@ -57,4 +57,17 @@ struct `IETF.RFC.9113.Frame.Writer+Part Tests` {
         }
         #expect(output.isEmpty)
     }
+
+    @Test
+    func `settings of any collection are written as the frame writes them`() throws {
+        let settings: [HTTP2.Setting] = [
+            .init(identifier: .maximumFrameSize, value: 16_384), .init(identifier: .enablePush, value: 0),
+        ]
+        var written: [Byte] = []
+        try HTTP2.Frame.Writer().write(settings: settings.lazy.map { $0 }, into: &written)
+        #expect(written == (try Sample.octets([.settings(.values(settings))])))
+        #expect(throws: HTTP2.Frame.Error.self) {
+            try HTTP2.Frame.Writer().write(settings: [.init(identifier: .enablePush, value: 2)], into: &written)
+        }
+    }
 }

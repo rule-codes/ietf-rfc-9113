@@ -40,6 +40,11 @@ struct Intake {
         case .part(let part, _):
             frames.append(HTTP2.Frame(part.map { Array(pending[$0]) }))
 
+        case .settings(let range, _):
+            let octets = Array(pending[range])
+            let starts = stride(from: 0, to: octets.count, by: HTTP2.Setting.count)
+            frames.append(.settings(.values(starts.compactMap { HTTP2.Setting(octets.span.extracting(droppingFirst: $0)) })))
+
         case .frame(let frame, _):
             frames.append(frame)
 

@@ -8,11 +8,6 @@ extension IETF.RFC.`9113`.Frame {
         case .priority, .reset:
             guard stream != .connection else { throw .connection(.protocol, .identifier) }
 
-        case .settings(.values(let settings)):
-            for setting in settings {
-                try setting.validate()
-            }
-
         case .data, .headers, .promise, .continuation, .unknown, .settings, .ping, .goaway, .window:
             break
         }

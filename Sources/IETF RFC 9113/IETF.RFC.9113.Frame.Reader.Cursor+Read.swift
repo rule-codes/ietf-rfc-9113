@@ -75,6 +75,10 @@ extension IETF.RFC.`9113`.Frame.Reader.Cursor {
                 let placed = part.map { $0.lowerBound + start..<$0.upperBound + start }
                 return Step(count: end, event: .part(placed, header))
             }
+            if header.kind == .settings, !header.flags.contains(.acknowledgement) {
+                try IETF.RFC.`9113`.Frame.Settings.validate(header, payload)
+                return Step(count: end, event: .settings(start..<end, header))
+            }
             let frame = try IETF.RFC.`9113`.Frame(header, payload: payload)
             return Step(count: end, event: .frame(frame, header))
         } catch {

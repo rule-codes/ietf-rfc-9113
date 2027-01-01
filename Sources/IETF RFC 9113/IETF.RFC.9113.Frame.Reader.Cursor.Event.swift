@@ -15,6 +15,8 @@ extension IETF.RFC.`9113`.Frame.Reader.Cursor {
 
         case part(IETF.RFC.`9113`.Frame.Part<Swift.Range<Int>>, IETF.RFC.`9113`.Frame.Header)
 
+        case settings(Swift.Range<Int>, IETF.RFC.`9113`.Frame.Header)
+
         case frame(IETF.RFC.`9113`.Frame, IETF.RFC.`9113`.Frame.Header)
 
         case refused(IETF.RFC.`9113`.Frame.Error, IETF.RFC.`9113`.Frame.Header)

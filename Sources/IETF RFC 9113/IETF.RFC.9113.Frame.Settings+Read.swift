@@ -1,4 +1,3 @@
-internal import Binary
 internal import Byte
 internal import IETF_RFC
 
@@ -8,30 +7,34 @@ extension IETF.RFC.`9113`.Frame.Settings {
         _ header: IETF.RFC.`9113`.Frame.Header,
         _ payload: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`9113`.Frame.Error) {
-        guard header.stream == .connection else { throw .connection(.protocol, .identifier) }
+        try Self.validate(header, payload)
         guard !header.flags.contains(.acknowledgement) else {
-            guard payload.count == 0 else { throw .connection(.frameSize, .size) }
             self = .acknowledgement
             return
         }
         var settings: [IETF.RFC.`9113`.Setting] = []
-        settings.reserveCapacity(payload.count / 6)
+        settings.reserveCapacity(payload.count / IETF.RFC.`9113`.Setting.count)
         var offset = 0
-        while offset < payload.count {
-            guard let identifier = payload.word(at: offset), let value = payload.word(at: offset + 2) else {
-                throw .connection(.frameSize, .size)
-            }
-            settings.append(
-                IETF.RFC.`9113`.Setting(
-                    identifier: IETF.RFC.`9113`.Setting.Identifier(rawValue: UInt16(truncatingIfNeeded: identifier >> 16)),
-                    value: value
-                )
-            )
-            offset += 6
-        }
-        for setting in settings {
-            try setting.validate()
+        while let setting = IETF.RFC.`9113`.Setting(payload, at: offset) {
+            settings.append(setting)
+            offset += IETF.RFC.`9113`.Setting.count
         }
         self = .values(settings)
+    }
+
+    static func validate(
+        _ header: IETF.RFC.`9113`.Frame.Header,
+        _ payload: borrowing Swift.Span<Byte>
+    ) throws(IETF.RFC.`9113`.Frame.Error) {
+        guard header.stream == .connection else { throw .connection(.protocol, .identifier) }
+        let isSized =
+            header.flags.contains(.acknowledgement)
+            ? payload.isEmpty : payload.count.isMultiple(of: IETF.RFC.`9113`.Setting.count)
+        guard isSized else { throw .connection(.frameSize, .size) }
+        var offset = 0
+        while let setting = IETF.RFC.`9113`.Setting(payload, at: offset) {
+            try setting.validate()
+            offset += IETF.RFC.`9113`.Setting.count
+        }
     }
 }
