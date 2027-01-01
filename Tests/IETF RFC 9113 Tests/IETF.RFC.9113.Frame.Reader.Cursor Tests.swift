@@ -108,6 +108,10 @@ struct `IETF.RFC.9113.Frame.Reader.Cursor Tests` {
         #expect(throws: HTTP2.Frame.Error.ending(.protocol, .padding)) {
             try intake.take(Self.bytes([0, 0, 20, kind, 0x0C, 0, 0, 0, 1, 20]))
         }
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .padding)) {
+            var other = Intake()
+            try other.take(Self.bytes([0, 0, 20, kind, 0x08, 0, 0, 0, 0, 20]))
+        }
     }
 
     @Test

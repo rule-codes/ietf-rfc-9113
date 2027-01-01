@@ -93,7 +93,7 @@ extension IETF.RFC.`9113`.Frame.Reader.Cursor {
         in bytes: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`9113`.Frame.Error) {
         guard header.kind == .headers || header.kind == .promise, header.flags.contains(.padded) else { return }
-        guard header.stream != .connection, let octet = bytes.octet(at: start) else { return }
+        guard let octet = bytes.octet(at: start) else { return }
         let padding: IETF.RFC.`9113`.Frame.Padding? = IETF.RFC.`9113`.Frame.Padding(rawValue: octet.bitPattern)
         guard padding.size <= header.length.count else { throw .connection(.protocol, .padding) }
     }
