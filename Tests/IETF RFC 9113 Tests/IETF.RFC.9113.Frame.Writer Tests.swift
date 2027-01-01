@@ -62,7 +62,7 @@ struct `IETF.RFC.9113.Frame.Writer Tests` {
     @Test(
         arguments: [
             (.data(.init(stream: .connection, bytes: [])), HTTP2.Error.Code.protocol),
-            (.promise(.init(stream: one, promised: one, fragment: [])), .protocol),
+            (.promise(.init(stream: one, promised: .connection, fragment: [])), .protocol),
             (.settings(.values([.init(identifier: .initialWindowSize, value: .max)])), .flowControl),
             (.data(.init(stream: one, bytes: [Byte](repeating: Byte(bitPattern: 0), count: 16_385))), .frameSize),
             (.unknown(.init(kind: .data, flags: [], stream: one, bytes: [])), .internal),

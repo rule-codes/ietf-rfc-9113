@@ -117,7 +117,7 @@ extension IETF.RFC.`9113`.Frame.Part {
 
         case .promise(_, let promised, _, _, _):
             guard stream != .connection else { throw .connection(.protocol, .identifier) }
-            guard promised.isServerInitiated else { throw .connection(.protocol, .promised) }
+            guard promised != .connection else { throw .connection(.protocol, .promised) }
 
         case .unknown(let kind, _, _, _):
             guard kind.name == nil else { throw .connection(.internal, .identifier) }

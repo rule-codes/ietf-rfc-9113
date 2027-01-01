@@ -55,7 +55,7 @@ extension IETF.RFC.`9113`.Frame.Part where Payload == Swift.Range<Int> {
             guard
                 let promised = payload.word(at: Int(stripped.start))
                     .map(IETF.RFC.`9113`.Stream.ID.init(discardingReserved:)),
-                promised.isServerInitiated
+                promised != .connection
             else { throw .connection(.protocol, .promised) }
             self = .promise(
                 stream: header.stream,

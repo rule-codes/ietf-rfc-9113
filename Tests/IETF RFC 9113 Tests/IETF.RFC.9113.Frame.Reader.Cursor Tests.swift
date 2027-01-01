@@ -102,6 +102,58 @@ struct `IETF.RFC.9113.Frame.Reader.Cursor Tests` {
         }
     }
 
+    @Test(arguments: [0x01, 0x05] as [UInt8])
+    func `padding over the payload of a field block ends the connection before the payload arrives`(kind: UInt8) {
+        var intake = Intake()
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .padding)) {
+            try intake.take(Self.bytes([0, 0, 20, kind, 0x0C, 0, 0, 0, 1, 20]))
+        }
+    }
+
+    @Test
+    func `a header is shown before its payload arrives, and not inside a payload`() throws {
+        let data = Self.bytes([0, 0, 6, 0, 0, 0, 0, 0, 1, 0x61])
+        var cursor = HTTP2.Frame.Reader.Cursor()
+        let short = Self.bytes([0, 0, 6, 0, 0, 0, 0, 0])
+        let none = cursor.header(in: short.span)
+        #expect(none == nil)
+        let shown = cursor.header(in: data.span)
+        let header = try #require(shown)
+        #expect(header.kind == .data)
+        #expect(header.length.rawValue == 6)
+        _ = try cursor.read(data.span)
+        let inside = cursor.header(in: data.span)
+        #expect(inside == nil)
+    }
+
+    @Test
+    func `another maximum holds from the next frame on`() throws {
+        var octets = Self.bytes([0, 0x40, 0x01, 0, 0, 0, 0, 0, 1])
+        octets.append(contentsOf: repeatElement(Byte(bitPattern: 0), count: 16_385))
+        var cursor = HTTP2.Frame.Reader.Cursor()
+        cursor.reader = HTTP2.Frame.Reader(maximum: .largest)
+        let first = try cursor.read(octets.span.extracting(0..<1_000))
+        cursor.reader = HTTP2.Frame.Reader()
+        #expect(first?.count == 1_000)
+        let rest = try cursor.read(octets.span.extracting(1_000..<octets.count))
+        #expect(rest?.count == octets.count - 1_000)
+        guard case .refused? = try cursor.read(octets.span)?.event else {
+            Issue.record("not refused")
+            return
+        }
+    }
+
+    @Test
+    func `whose stream a promise names is the rule of the connection, and only stream 0 is refused`() throws {
+        let odd = HTTP2.Frame.promise(.init(stream: Sample.one, promised: 3, fragment: Sample.text))
+        var intake = Intake()
+        try intake.take(try Sample.octets([odd]))
+        #expect(intake.frames == [odd])
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .promised)) {
+            try intake.take(Self.bytes([0, 0, 4, 5, 0x04, 0, 0, 0, 1, 0, 0, 0, 0]))
+        }
+    }
+
     @Test
     func `the preface is read as it arrives`() throws {
         var intake = Intake(HTTP2.Frame.Reader.Cursor(expecting: .preface))

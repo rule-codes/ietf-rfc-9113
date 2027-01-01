@@ -4,7 +4,7 @@ extension IETF.RFC.`9113`.Frame.Reader {
 
     public struct Cursor: Hashable {
 
-        public let reader: IETF.RFC.`9113`.Frame.Reader
+        public var reader: IETF.RFC.`9113`.Frame.Reader
 
         var stage: Stage
 

@@ -3,6 +3,10 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame.Reader.Cursor {
 
+    public func header(in bytes: borrowing Swift.Span<Byte>) -> IETF.RFC.`9113`.Frame.Header? {
+        stage == .header ? IETF.RFC.`9113`.Frame.Header(bytes) : nil
+    }
+
     public mutating func read(
         _ bytes: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Step? {
@@ -61,7 +65,10 @@ extension IETF.RFC.`9113`.Frame.Reader.Cursor {
         }
         if header.kind == .data { return try data(header, bytes) }
         let end = start + length
-        guard bytes.count >= end else { return nil }
+        guard bytes.count >= end else {
+            try overlong(header, paddingAt: start, in: bytes)
+            return nil
+        }
         do throws(IETF.RFC.`9113`.Frame.Error) {
             let payload = bytes.extracting(start..<end)
             if let part = try IETF.RFC.`9113`.Frame.Part<Swift.Range<Int>>(header, payload: payload) {
@@ -74,6 +81,17 @@ extension IETF.RFC.`9113`.Frame.Reader.Cursor {
             guard error.scope != .connection else { throw error }
             return Step(count: end, event: .refused(error, header))
         }
+    }
+
+    private func overlong(
+        _ header: IETF.RFC.`9113`.Frame.Header,
+        paddingAt start: Int,
+        in bytes: borrowing Swift.Span<Byte>
+    ) throws(IETF.RFC.`9113`.Frame.Error) {
+        guard header.kind == .headers || header.kind == .promise, header.flags.contains(.padded) else { return }
+        guard header.stream != .connection, let octet = bytes.octet(at: start) else { return }
+        let padding: IETF.RFC.`9113`.Frame.Padding? = IETF.RFC.`9113`.Frame.Padding(rawValue: octet.bitPattern)
+        guard padding.size <= header.length.count else { throw .connection(.protocol, .padding) }
     }
 
     private mutating func data(
