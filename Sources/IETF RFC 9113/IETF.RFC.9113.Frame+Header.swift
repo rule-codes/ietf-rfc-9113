@@ -2,6 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
+    @inlinable
     public var kind: Kind {
         switch self {
         case .data: .data
@@ -18,6 +19,7 @@ extension IETF.RFC.`9113`.Frame {
         }
     }
 
+    @inlinable
     public var stream: IETF.RFC.`9113`.Stream.ID {
         switch self {
         case .data(let data): data.stream
@@ -32,6 +34,7 @@ extension IETF.RFC.`9113`.Frame {
         }
     }
 
+    @inlinable
     public var flags: Flag {
         if let part { return part.flags }
         return switch self {

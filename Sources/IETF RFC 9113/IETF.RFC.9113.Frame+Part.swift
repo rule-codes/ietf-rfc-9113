@@ -43,6 +43,7 @@ extension IETF.RFC.`9113`.Frame {
             }
     }
 
+    @inlinable
     public var part: Part<[Byte]>? {
         switch self {
         case .data(let data):

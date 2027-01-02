@@ -11,6 +11,7 @@ extension IETF.RFC.`9113`.Stream {
             self.rawValue = rawValue
         }
 
+        @inlinable
         init(discardingReserved word: UInt32) {
             self.rawValue = word & 0x7FFF_FFFF
         }
@@ -19,6 +20,7 @@ extension IETF.RFC.`9113`.Stream {
 
 extension IETF.RFC.`9113`.Stream.ID {
 
+    @inlinable
     public static var connection: Self { Self(discardingReserved: 0) }
 
     public static var largest: Self { Self(discardingReserved: 0x7FFF_FFFF) }

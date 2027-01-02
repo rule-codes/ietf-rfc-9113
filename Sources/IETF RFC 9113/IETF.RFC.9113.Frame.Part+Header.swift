@@ -2,6 +2,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame.Part {
 
+    @inlinable
     public var kind: IETF.RFC.`9113`.Frame.Kind {
         switch self {
         case .data: .data
@@ -13,6 +14,7 @@ extension IETF.RFC.`9113`.Frame.Part {
         }
     }
 
+    @inlinable
     public var stream: IETF.RFC.`9113`.Stream.ID {
         switch self {
         case .data(let stream, _, _, _): stream
@@ -24,6 +26,7 @@ extension IETF.RFC.`9113`.Frame.Part {
         }
     }
 
+    @inlinable
     public var flags: IETF.RFC.`9113`.Frame.Flag {
         var flags: IETF.RFC.`9113`.Frame.Flag = []
         switch self {
@@ -53,6 +56,7 @@ extension IETF.RFC.`9113`.Frame.Part {
         return flags
     }
 
+    @inlinable
     public var padding: IETF.RFC.`9113`.Frame.Padding? {
         switch self {
         case .data(_, _, _, let padding): padding
@@ -62,6 +66,7 @@ extension IETF.RFC.`9113`.Frame.Part {
         }
     }
 
+    @inlinable
     public var payload: Payload {
         switch self {
         case .data(_, let payload, _, _): payload
@@ -110,6 +115,7 @@ extension IETF.RFC.`9113`.Frame.Part {
         }
     }
 
+    @inlinable
     func validate() throws(IETF.RFC.`9113`.Frame.Error) {
         switch self {
         case .data, .headers, .continuation:

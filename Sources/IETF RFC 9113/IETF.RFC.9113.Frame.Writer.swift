@@ -7,6 +7,7 @@ extension IETF.RFC.`9113`.Frame {
 
         public let maximum: Size
 
+        @inlinable
         public init(maximum: Size = .initial) {
             self.maximum = maximum
         }
@@ -15,6 +16,7 @@ extension IETF.RFC.`9113`.Frame {
 
 extension IETF.RFC.`9113`.Frame.Writer {
 
+    @inlinable
     public func write<Output: RangeReplaceableCollection<Byte> & MutableCollection>(
         _ frame: IETF.RFC.`9113`.Frame,
         into output: inout Output
@@ -35,6 +37,7 @@ extension IETF.RFC.`9113`.Frame.Writer {
         try close(Mark(position: position, padding: nil), into: &output)
     }
 
+    @inlinable
     public func write<
         Settings: Swift.Collection<IETF.RFC.`9113`.Setting>,
         Output: RangeReplaceableCollection<Byte> & MutableCollection

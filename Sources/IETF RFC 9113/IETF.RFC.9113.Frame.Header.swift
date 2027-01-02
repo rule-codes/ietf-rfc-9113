@@ -13,6 +13,7 @@ extension IETF.RFC.`9113`.Frame {
 
         public let stream: IETF.RFC.`9113`.Stream.ID
 
+        @inlinable
         public init(length: Size, kind: Kind, flags: Flag, stream: IETF.RFC.`9113`.Stream.ID) {
             self.length = length
             self.kind = kind
@@ -24,6 +25,7 @@ extension IETF.RFC.`9113`.Frame {
 
 extension IETF.RFC.`9113`.Frame.Header {
 
+    @inlinable
     public static var count: Int { 9 }
 
     public init?(_ bytes: borrowing Swift.Span<Byte>) {

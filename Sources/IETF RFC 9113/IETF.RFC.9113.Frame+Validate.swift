@@ -1,7 +1,8 @@
-internal import IETF_RFC
+public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
+    @inlinable
     func validate() throws(IETF.RFC.`9113`.Frame.Error) {
         if let part { return try part.validate() }
         switch self {

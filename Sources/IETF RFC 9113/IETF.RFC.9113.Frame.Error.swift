@@ -10,6 +10,7 @@ extension IETF.RFC.`9113`.Frame {
 
         public let cause: Cause
 
+        @inlinable
         public init(scope: Scope, code: IETF.RFC.`9113`.Error.Code, cause: Cause) {
             self.scope = scope
             self.code = code
@@ -20,6 +21,7 @@ extension IETF.RFC.`9113`.Frame {
 
 extension IETF.RFC.`9113`.Frame.Error {
 
+    @inlinable
     static func connection(_ code: IETF.RFC.`9113`.Error.Code, _ cause: Cause) -> Self {
         Self(scope: .connection, code: code, cause: cause)
     }

@@ -1,4 +1,4 @@
-internal import Binary
+public import Binary
 public import Byte
 public import IETF_RFC
 
@@ -18,6 +18,7 @@ extension IETF.RFC.`9113`.Setting {
         )
     }
 
+    @inlinable
     func serialize<Output: RangeReplaceableCollection<Byte>>(into output: inout Output) {
         identifier.serialize(into: &output)
         value.bytes(into: &output, endianness: .big)

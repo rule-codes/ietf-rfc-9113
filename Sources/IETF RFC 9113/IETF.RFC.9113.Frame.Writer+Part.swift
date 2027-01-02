@@ -3,6 +3,7 @@ public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame.Writer {
 
+    @inlinable
     public func open<Payload, Output: RangeReplaceableCollection<Byte>>(
         _ part: IETF.RFC.`9113`.Frame.Part<Payload>,
         into output: inout Output
@@ -13,6 +14,7 @@ extension IETF.RFC.`9113`.Frame.Writer {
         return Mark(position: position, padding: part.padding)
     }
 
+    @inlinable
     public func close<Output: RangeReplaceableCollection<Byte> & MutableCollection>(
         _ mark: Mark,
         into output: inout Output
@@ -32,6 +34,7 @@ extension IETF.RFC.`9113`.Frame.Writer {
         }
     }
 
+    @inlinable
     public func write<
         Payload: Swift.Sequence<Byte>,
         Output: RangeReplaceableCollection<Byte> & MutableCollection
@@ -44,6 +47,7 @@ extension IETF.RFC.`9113`.Frame.Writer {
         try close(mark, into: &output)
     }
 
+    @inlinable
     public func announce<Output: RangeReplaceableCollection<Byte>>(
         _ part: IETF.RFC.`9113`.Frame.Part<Int>,
         into output: inout Output
@@ -64,6 +68,7 @@ extension IETF.RFC.`9113`.Frame.Writer {
         prefix(part, length: length, into: &output)
     }
 
+    @inlinable
     public func pad<Output: RangeReplaceableCollection<Byte>>(
         _ padding: IETF.RFC.`9113`.Frame.Padding?,
         into output: inout Output
@@ -75,7 +80,8 @@ extension IETF.RFC.`9113`.Frame.Writer {
         }
     }
 
-    private func prefix<Payload, Output: RangeReplaceableCollection<Byte>>(
+    @inlinable
+    func prefix<Payload, Output: RangeReplaceableCollection<Byte>>(
         _ part: IETF.RFC.`9113`.Frame.Part<Payload>,
         length: IETF.RFC.`9113`.Frame.Size,
         into output: inout Output

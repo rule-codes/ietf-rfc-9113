@@ -11,6 +11,7 @@ extension IETF.RFC.`9113`.Frame {
             self.rawValue = rawValue
         }
 
+        @inlinable
         init(discardingHigh word: UInt32) {
             self.rawValue = word & 0x00FF_FFFF
         }
@@ -26,6 +27,7 @@ extension IETF.RFC.`9113`.Frame.Size: Comparable {
 
 extension IETF.RFC.`9113`.Frame.Size {
 
+    @inlinable
     static var empty: Self { Self(discardingHigh: 0) }
 
     public static var initial: Self { Self(discardingHigh: 16_384) }

@@ -1,8 +1,9 @@
-internal import Byte
-internal import IETF_RFC
+public import Byte
+public import IETF_RFC
 
 extension IETF.RFC.`9113`.Frame {
 
+    @inlinable
     func serialize<Output: RangeReplaceableCollection<Byte>>(payload: inout Output) {
         switch self {
         case .priority(let priority):

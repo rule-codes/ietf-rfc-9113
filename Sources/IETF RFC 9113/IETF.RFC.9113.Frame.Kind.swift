@@ -14,24 +14,34 @@ extension IETF.RFC.`9113`.Frame {
 
 extension IETF.RFC.`9113`.Frame.Kind: CaseIterable {
 
+    @inlinable
     public static var data: Self { Self(rawValue: 0x00) }
 
+    @inlinable
     public static var headers: Self { Self(rawValue: 0x01) }
 
+    @inlinable
     public static var priority: Self { Self(rawValue: 0x02) }
 
+    @inlinable
     public static var reset: Self { Self(rawValue: 0x03) }
 
+    @inlinable
     public static var settings: Self { Self(rawValue: 0x04) }
 
+    @inlinable
     public static var promise: Self { Self(rawValue: 0x05) }
 
+    @inlinable
     public static var ping: Self { Self(rawValue: 0x06) }
 
+    @inlinable
     public static var goaway: Self { Self(rawValue: 0x07) }
 
+    @inlinable
     public static var window: Self { Self(rawValue: 0x08) }
 
+    @inlinable
     public static var continuation: Self { Self(rawValue: 0x09) }
 
     public static var allCases: [Self] {
@@ -41,6 +51,7 @@ extension IETF.RFC.`9113`.Frame.Kind: CaseIterable {
 
 extension IETF.RFC.`9113`.Frame.Kind {
 
+    @inlinable
     public var name: String? {
         switch self {
         case .data: "DATA"

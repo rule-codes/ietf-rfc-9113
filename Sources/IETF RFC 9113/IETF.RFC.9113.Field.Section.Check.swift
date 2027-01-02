@@ -75,7 +75,7 @@ extension IETF.RFC.`9113`.Field.Section.Check {
         _ value: String
     ) throws(IETF.RFC.`9113`.Error) {
         guard !isPastPseudo else { throw .late(name) }
-        guard !value.utf8.contains(where: { $0 <= 0x20 || $0 == 0x7F }) else { throw .invalid(name, value: value) }
+        guard !Self.contains(value, where: { $0 <= 0x20 || $0 == 0x7F }) else { throw .invalid(name, value: value) }
         guard seen.insert(.init(name)).inserted else { throw .repeated(name) }
         guard kind.admits(name) else { throw .misplaced(name) }
         switch name {
@@ -88,7 +88,7 @@ extension IETF.RFC.`9113`.Field.Section.Check {
     }
 
     private func regular(_ name: String, _ value: String) throws(IETF.RFC.`9113`.Error) {
-        guard !name.utf8.contains(where: { (0x41...0x5A).contains($0) }) else { throw .uppercase(name: name) }
+        guard !Self.contains(name, where: { (0x41...0x5A).contains($0) }) else { throw .uppercase(name: name) }
         do throws(IETF.RFC.`9110`.Field.Name.Error) {
             _ = try IETF.RFC.`9110`.Field.Name(name)
         } catch {
@@ -106,9 +106,17 @@ extension IETF.RFC.`9113`.Field.Section.Check {
 
     private static func isValid(_ value: String) -> Bool {
         let bytes = value.utf8
-        return !bytes.contains { $0 == 0x00 || $0 == 0x0A || $0 == 0x0D }
+        return !contains(value, where: { $0 == 0x00 || $0 == 0x0A || $0 == 0x0D })
             && !isBlank(bytes.first)
             && !isBlank(bytes.last)
+    }
+
+    private static func contains(_ text: String, where isMatch: (UInt8) -> Bool) -> Bool {
+        let octets = text.utf8Span.span
+        for index in octets.indices where isMatch(octets[index]) {
+            return true
+        }
+        return false
     }
 
     private static func isBlank(_ byte: UInt8?) -> Bool {

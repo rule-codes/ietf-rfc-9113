@@ -17,6 +17,7 @@ extension IETF.RFC.`9113` {
 
 extension IETF.RFC.`9113`.Setting {
 
+    @inlinable
     public func validate() throws(IETF.RFC.`9113`.Frame.Error) {
         switch identifier {
         case .enablePush where value > 1, .enableConnectProtocol where value > 1:

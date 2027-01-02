@@ -1,5 +1,5 @@
-internal import Byte
-internal import IETF_RFC
+public import Byte
+public import IETF_RFC
 
 extension IETF.RFC.`9113`.Stream.Priority {
 
@@ -12,6 +12,7 @@ extension IETF.RFC.`9113`.Stream.Priority {
         )
     }
 
+    @inlinable
     func serialize<Output: RangeReplaceableCollection<Byte>>(into output: inout Output) {
         dependency.serialize(into: &output, exclusivity: exclusivity)
         weight.serialize(into: &output)
