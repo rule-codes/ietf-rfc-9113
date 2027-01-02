@@ -105,7 +105,6 @@ extension IETF.RFC.`9113`.Connection.State {
         }
         advanceRemote(to: id)
         guard !isPastGoaway(id) else { return .dropped }
-        guard state != .closed, announced.push == .enabled else { throw refuse(id, .cancel, .push) }
         streams[id] = entry(.reservedRemote)
         return .reserved(id)
     }

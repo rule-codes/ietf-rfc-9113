@@ -78,6 +78,19 @@ struct `IETF.RFC.9113.Connection.State+Receive Tests` {
     }
 
     @Test
+    func `a promise that the peer may still make reserves its stream`() throws {
+        var state = try State.connected(.client)
+        _ = try state.send(.headers(1, end: .open))
+        _ = try state.send(.headers(3, end: .open))
+        _ = try state.send(.settings([.init(identifier: .enablePush, value: 0)]))
+        #expect(try state.receive(.promise(2, on: 3)) == .reserved(2))
+        _ = try state.send(.reset(1, .cancel))
+        #expect(try state.receive(.promise(4, on: 1)) == .reserved(4))
+        _ = try state.receive(.acknowledgement)
+        #expect(throws: HTTP2.Frame.Error.ending(.protocol, .push)) { try state.receive(.promise(6, on: 3)) }
+    }
+
+    @Test
     func `a frame after the reset of the peer itself is a fault`() throws {
         var state = try State.connected(.server)
         _ = try state.receive(.headers(1, end: .open))

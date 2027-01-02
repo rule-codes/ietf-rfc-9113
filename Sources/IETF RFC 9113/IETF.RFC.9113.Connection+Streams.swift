@@ -29,6 +29,7 @@ extension IETF.RFC.`9113`.Connection {
     ) throws(IETF.RFC.`9113`.Frame.Error) -> Event? {
         let id = promise.promised
         if case .dropped = try state.receive(.promise(id, on: promise.stream)) { return nil }
+        guard state[promise.stream] != .closed, state.announced.push == .enabled else { throw .stream(id, .cancel, .push) }
         if let maximum = state.announced.maximumConcurrentStreams, state.streams.reserved > Int(maximum) {
             throw .stream(id, .refusedStream, .concurrency)
         }
