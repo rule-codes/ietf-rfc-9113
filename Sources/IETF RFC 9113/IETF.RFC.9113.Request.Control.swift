@@ -77,11 +77,8 @@ extension IETF.RFC.`9113`.Request.Control {
         let method = try Self.token(.method, checked.required(.method))
         let isConnect = method.description == "CONNECT"
         let name = checked.pseudo[.protocol]
-        guard name == nil || isConnect else { throw .misplaced(.protocol) }
 
         if isConnect, name == nil {
-            guard checked.pseudo[.scheme] == nil else { throw .misplaced(.scheme) }
-            guard checked.pseudo[.path] == nil else { throw .misplaced(.path) }
             let text = try checked.required(.authority)
             let authority = try IETF.RFC.`3986`.URI.Authority(pseudo: text)
             guard authority.port != nil, authority.userinfo == nil else {

@@ -10,18 +10,21 @@ extension IETF.RFC.`9113`.Field.Section {
 
         init(
             _ section: IETF.RFC.`9113`.Field.Section,
-            allowing allowed: Set<IETF.RFC.`9113`.Field.Pseudo>
+            as kind: Kind
         ) throws(IETF.RFC.`9113`.Error) {
+            var check = Check(kind)
             fields.reserveCapacity(section.fields.count)
             for field in section.fields {
-                if field.name.utf8.first == UInt8(ascii: ":") {
-                    try insert(field, allowing: allowed)
+                if let name = try check.read(name: field.name, value: field.value) {
+                    pseudo[name] = field.value
                 } else {
-                    fields.append(try Self.regular(field, inRequest: allowed.contains(.method)))
+                    let name = IETF.RFC.`9110`.Field.Name(unchecked: field.name)
+                    fields.append(IETF.RFC.`9110`.Field(name: name, value: IETF.RFC.`9110`.Field.Value(unchecked: field.value)))
                 }
             }
             joinCookies()
             try mergeContentLengths()
+            try check.finish()
         }
     }
 }
@@ -31,58 +34,6 @@ extension IETF.RFC.`9113`.Field.Section.Checked {
     func required(_ name: IETF.RFC.`9113`.Field.Pseudo) throws(IETF.RFC.`9113`.Error) -> String {
         guard let value = pseudo[name] else { throw .missing(name) }
         return value
-    }
-
-    private mutating func insert(
-        _ field: IETF.RFC.`9113`.Field,
-        allowing allowed: Set<IETF.RFC.`9113`.Field.Pseudo>
-    ) throws(IETF.RFC.`9113`.Error) {
-        guard let name = IETF.RFC.`9113`.Field.Pseudo(name: field.name) else {
-            throw .undefined(pseudo: field.name)
-        }
-        guard allowed.contains(name) else { throw .misplaced(name) }
-        guard fields.isEmpty else { throw .late(name) }
-        guard pseudo[name] == nil else { throw .repeated(name) }
-        guard Self.isValid(field.value) else { throw .invalid(name, value: field.value) }
-        pseudo[name] = field.value
-    }
-
-    private static func regular(
-        _ field: IETF.RFC.`9113`.Field,
-        inRequest: Bool
-    ) throws(IETF.RFC.`9113`.Error) -> IETF.RFC.`9110`.Field {
-        guard !field.name.utf8.contains(where: { (0x41...0x5A).contains($0) }) else {
-            throw .uppercase(name: field.name)
-        }
-        let name: IETF.RFC.`9110`.Field.Name
-        do throws(IETF.RFC.`9110`.Field.Name.Error) {
-            name = try IETF.RFC.`9110`.Field.Name(field.name)
-        } catch {
-            throw .name(field.name, error)
-        }
-        guard isValid(field.value) else { throw .value(field.value, name: field.name) }
-        switch field.name {
-        case "connection", "proxy-connection", "keep-alive", "transfer-encoding", "upgrade":
-            throw .connection(name: field.name)
-
-        case "te":
-            guard inRequest, field.value.lowercased() == "trailers" else { throw .te(field.value) }
-
-        default:
-            break
-        }
-        return IETF.RFC.`9110`.Field(name: name, value: IETF.RFC.`9110`.Field.Value(unchecked: field.value))
-    }
-
-    private static func isValid(_ value: String) -> Bool {
-        let bytes = value.utf8
-        return !bytes.contains { $0 == 0x00 || $0 == 0x0A || $0 == 0x0D }
-            && !isBlank(bytes.first)
-            && !isBlank(bytes.last)
-    }
-
-    private static func isBlank(_ byte: UInt8?) -> Bool {
-        byte == 0x20 || byte == 0x09
     }
 
     private mutating func joinCookies() {

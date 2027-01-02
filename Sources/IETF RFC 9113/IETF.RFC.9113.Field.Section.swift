@@ -16,7 +16,7 @@ extension IETF.RFC.`9113`.Field.Section {
 
     public init(_ request: IETF.RFC.`9113`.Request) throws(IETF.RFC.`9113`.Error) {
         let pseudo = request.control.fields
-        let checked = try Checked(Self(pseudo: pseudo, request.headers), allowing: IETF.RFC.`9113`.Request.pseudo)
+        let checked = try Checked(Self(pseudo: pseudo, request.headers), as: .request)
         _ = try IETF.RFC.`9113`.Request(checked)
         self.init(pseudo: pseudo, checked.fields)
     }
@@ -25,13 +25,13 @@ extension IETF.RFC.`9113`.Field.Section {
         _ response: IETF.RFC.`9110`.Message.Response<Content>
     ) throws(IETF.RFC.`9113`.Error) {
         let pseudo = [IETF.RFC.`9113`.Field(.status, response.status)]
-        let checked = try Checked(Self(pseudo: pseudo, response.headers), allowing: [.status])
+        let checked = try Checked(Self(pseudo: pseudo, response.headers), as: .response)
         _ = try IETF.RFC.`9110`.Status(checked)
         self.init(pseudo: pseudo, checked.fields)
     }
 
     public init(_ trailers: IETF.RFC.`9110`.Message.Trailers) throws(IETF.RFC.`9113`.Error) {
-        self.init(pseudo: [], try Checked(Self(pseudo: [], trailers), allowing: []).fields)
+        self.init(pseudo: [], try Checked(Self(pseudo: [], trailers), as: .trailers).fields)
     }
 
     private init(pseudo: [IETF.RFC.`9113`.Field], _ fields: some Swift.Collection<IETF.RFC.`9110`.Field>) {

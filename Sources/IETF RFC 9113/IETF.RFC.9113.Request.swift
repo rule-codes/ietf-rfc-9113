@@ -18,12 +18,8 @@ extension IETF.RFC.`9113` {
 
 extension IETF.RFC.`9113`.Request {
 
-    static var pseudo: Set<IETF.RFC.`9113`.Field.Pseudo> {
-        [.method, .scheme, .authority, .path, .protocol]
-    }
-
     public init(_ section: IETF.RFC.`9113`.Field.Section) throws(IETF.RFC.`9113`.Error) {
-        try self.init(IETF.RFC.`9113`.Field.Section.Checked(section, allowing: Self.pseudo))
+        try self.init(IETF.RFC.`9113`.Field.Section.Checked(section, as: .request))
     }
 
     init(_ checked: IETF.RFC.`9113`.Field.Section.Checked) throws(IETF.RFC.`9113`.Error) {
