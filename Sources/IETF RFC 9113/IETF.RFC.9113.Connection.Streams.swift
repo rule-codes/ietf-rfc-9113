@@ -16,7 +16,7 @@ extension IETF.RFC.`9113`.Connection {
 
         init(role: Role) {
             self.role = role
-            self.entries = [:]
+            self.entries = Dictionary(minimumCapacity: 24)
             self.local = 0
             self.remote = 0
             self.reserved = 0
