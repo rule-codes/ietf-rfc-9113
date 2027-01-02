@@ -91,7 +91,10 @@ extension IETF.RFC.`9113`.Connection.State {
     }
 
     public var isFinished: Bool {
-        isDrained && (goawayReceived != nil || goawaySent.map { $0 <= lastRemote } ?? false)
+        switch role {
+        case .client: isDrained && goawayReceived != nil
+        case .server: isDrained && goawaySent.map { $0 <= lastRemote } ?? false
+        }
     }
 }
 

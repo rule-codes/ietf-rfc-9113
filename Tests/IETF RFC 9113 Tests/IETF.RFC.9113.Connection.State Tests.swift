@@ -144,6 +144,17 @@ struct `IETF.RFC.9113.Connection.State Tests` {
     }
 
     @Test
+    func `the GOAWAY of a client ends neither side, since the client may still ask`() throws {
+        var client = try State.connected(.client)
+        var server = try State.connected(.server)
+        _ = try client.send(.goaway(last: 0))
+        _ = try server.receive(.goaway(last: 0))
+        #expect(!client.isFinished && !server.isFinished)
+        #expect(try client.send(.headers(1, end: .ended)) == .opened(1))
+        #expect(try server.receive(.headers(1, end: .ended)) == .opened(1))
+    }
+
+    @Test
     func `a client is finished after a GOAWAY once its last stream closed`() throws {
         var state = try State.connected(.client)
         _ = try state.send(.headers(1, end: .ended))

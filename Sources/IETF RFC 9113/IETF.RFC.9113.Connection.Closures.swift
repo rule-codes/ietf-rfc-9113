@@ -4,20 +4,17 @@ extension IETF.RFC.`9113`.Connection {
 
     struct Closures {
 
-        private let maximum: Int
+        private var local: Ring
 
-        private var records: [Record]
-
-        private var oldest: Int
+        private var remote: Ring
 
         private var forgottenClient: IETF.RFC.`9113`.Stream.ID
 
         private var forgottenServer: IETF.RFC.`9113`.Stream.ID
 
         init(maximum: UInt16) {
-            self.maximum = Int(maximum)
-            self.records = []
-            self.oldest = 0
+            self.local = Ring(maximum: Int(maximum))
+            self.remote = Ring(maximum: Int(maximum))
             self.forgottenClient = .connection
             self.forgottenServer = .connection
         }
@@ -27,10 +24,7 @@ extension IETF.RFC.`9113`.Connection {
 extension IETF.RFC.`9113`.Connection.Closures {
 
     subscript(id: IETF.RFC.`9113`.Stream.ID) -> IETF.RFC.`9113`.Stream.Closure? {
-        let record = records.first { record in
-            record.first <= id && id <= record.last && record.first.isServerInitiated == id.isServerInitiated
-        }
-        return record?.closure ?? (isForgotten(id) ? nil : .ended)
+        local[id] ?? remote[id] ?? (isForgotten(id) ? nil : .ended)
     }
 
     func isForgotten(_ id: IETF.RFC.`9113`.Stream.ID) -> Bool {
@@ -38,11 +32,7 @@ extension IETF.RFC.`9113`.Connection.Closures {
     }
 
     mutating func insert(_ id: IETF.RFC.`9113`.Stream.ID, _ closure: IETF.RFC.`9113`.Stream.Closure) {
-        if let index = records.firstIndex(where: { $0.first == id && $0.last == id }) {
-            records[index] = Record(first: id, last: id, closure: closure)
-        } else {
-            insert(Record(first: id, last: id, closure: closure))
-        }
+        insert(Record(first: id, last: id, closure: closure))
     }
 
     mutating func skip(from last: IETF.RFC.`9113`.Stream.ID, to id: IETF.RFC.`9113`.Stream.ID) {
@@ -52,11 +42,12 @@ extension IETF.RFC.`9113`.Connection.Closures {
     }
 
     private mutating func insert(_ record: Record) {
-        guard maximum > 0 else { return forget(record) }
-        guard records.count == maximum else { return records.append(record) }
-        forget(records[oldest])
-        records[oldest] = record
-        oldest = (oldest + 1) % maximum
+        let forgotten =
+            switch record.closure {
+            case .resetLocal, .goawayLocal, .refused: local.insert(record)
+            case .ended, .resetRemote, .goawayRemote, .skipped: remote.insert(record)
+            }
+        if let forgotten { forget(forgotten) }
     }
 
     private mutating func forget(_ record: Record) {

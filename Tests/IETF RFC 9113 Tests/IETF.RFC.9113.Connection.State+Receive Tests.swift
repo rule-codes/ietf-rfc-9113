@@ -68,6 +68,16 @@ struct `IETF.RFC.9113.Connection.State+Receive Tests` {
     }
 
     @Test
+    func `resets of the peer and skipped identifiers do not push out our own resets`() throws {
+        var state = try State.connected(.server, remembered: 1)
+        for id in [1, 3, 5, 11] as [HTTP2.Stream.ID] { _ = try state.receive(.headers(id, end: .open)) }
+        _ = try state.send(.reset(1, .cancel))
+        for id in [3, 5] as [HTTP2.Stream.ID] { _ = try state.receive(.reset(id, .cancel)) }
+        #expect(state.closure(of: 1) == .resetLocal(.cancel) && state.closure(of: 3) == nil)
+        #expect(try state.receive(.data(1, size: 1, end: .open)) == .dropped)
+    }
+
+    @Test
     func `a frame after the reset of the peer itself is a fault`() throws {
         var state = try State.connected(.server)
         _ = try state.receive(.headers(1, end: .open))
