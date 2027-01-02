@@ -74,10 +74,10 @@ extension IETF.RFC.`9113`.Field.Section.Check {
         _ name: IETF.RFC.`9113`.Field.Pseudo,
         _ value: String
     ) throws(IETF.RFC.`9113`.Error) {
-        guard kind.admits(name) else { throw .misplaced(name) }
         guard !isPastPseudo else { throw .late(name) }
-        guard seen.insert(.init(name)).inserted else { throw .repeated(name) }
         guard !value.utf8.contains(where: { $0 <= 0x20 || $0 == 0x7F }) else { throw .invalid(name, value: value) }
+        guard seen.insert(.init(name)).inserted else { throw .repeated(name) }
+        guard kind.admits(name) else { throw .misplaced(name) }
         switch name {
         case .method: isConnect = value == "CONNECT"
         case .scheme: isHTTP = Self.isEqual(value, to: "http") || Self.isEqual(value, to: "https")
@@ -94,17 +94,14 @@ extension IETF.RFC.`9113`.Field.Section.Check {
         } catch {
             throw .name(name, error)
         }
-        guard Self.isValid(value) else { throw .value(value, name: name) }
         switch name {
         case "connection", "proxy-connection", "keep-alive", "transfer-encoding", "upgrade":
             throw .connection(name: name)
 
-        case "te":
-            guard kind == .request, Self.isEqual(value, to: "trailers") else { throw .te(value) }
-
         default:
-            break
+            guard Self.isValid(value) else { throw .value(value, name: name) }
         }
+        guard name != "te" || (kind == .request && Self.isEqual(value, to: "trailers")) else { throw .te(value) }
     }
 
     private static func isValid(_ value: String) -> Bool {

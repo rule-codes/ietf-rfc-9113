@@ -92,6 +92,7 @@ struct `IETF.RFC.9113.Field.Section.Check Tests` {
     @Test
     func `order, repetition and names are judged at the field`() {
         #expect(fault(.request, [("x", "a"), (":method", "GET")]) == .late(.method))
+        #expect(fault(.response, [("x", "a"), (":path", "/")]) == .late(.path))
         #expect(fault(.request, [(":path", "/"), (":path", "/")]) == .repeated(.path))
         #expect(fault(.request, [(":other", "a")]) == .undefined(pseudo: ":other"))
         #expect(fault(.trailers, [("", "a")]) == .name("", .empty))
